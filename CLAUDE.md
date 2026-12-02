@@ -21,6 +21,7 @@ src/app/index.tsx        Home: griglia 3 colonne, ricerca (header search bar), f
 src/app/card/[id].tsx    Dettaglio: luminosità max (ripristinata in uscita), keep-awake, codice, copia, condividi, foto fronte/retro
 src/app/edit.tsx         Nuova/modifica carta (modal). Parametri: id | code, format, name, color, category
 src/app/scan.tsx         Scanner a schermo intero. mode=pick → restituisce il codice al form via lib/scanBus
+src/app/photo.tsx        Fotocamera con riquadro della carta: scatta e ritaglia al riquadro (risultato via lib/photoBus)
 src/app/add.tsx          Deep link tasca://add?name&code&format&color&category → redirect a /edit
 src/app/settings.tsx     Luminosità, vibrazione, export/import backup, info
 src/lib/storage.ts       Lettura/scrittura dati (atomica + .bak), immagini, migrazioni schema

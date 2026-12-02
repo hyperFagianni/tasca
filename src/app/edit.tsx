@@ -39,7 +39,7 @@ export default function Edit() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const params = useLocalSearchParams<{ id?: string; code?: string; format?: string; name?: string; color?: string; category?: string }>();
-  const { getCard, addCard, updateCard, deleteCard } = useStore();
+  const { cards, getCard, addCard, updateCard, deleteCard } = useStore();
   const existing = params.id ? getCard(params.id) : undefined;
 
   const initialFormat = (VALID_FORMATS.has(params.format as CodeFormat) ? params.format : undefined) as CodeFormat | undefined;
@@ -94,6 +94,19 @@ export default function Edit() {
   const save = async () => {
     if (!name.trim()) return Alert.alert(t.nameRequired);
     if (!code.trim()) return Alert.alert(t.codeRequired);
+    // Stesso numero già salvato in un'altra carta (ignora spazi e maiuscole)
+    const norm = (v: string) => v.replace(/\s+/g, '').toLowerCase();
+    const dups = cards.filter((c) => c.id !== existing?.id && norm(c.code) === norm(code));
+    if (dups.length) {
+      return Alert.alert(t.duplicateTitle, t.duplicateText(dups.map((c) => c.name).join(', ')), [
+        { text: t.cancel, style: 'cancel' },
+        { text: t.saveAnyway, onPress: () => doSave() },
+      ]);
+    }
+    return doSave();
+  };
+
+  const doSave = async () => {
     setSaving(true);
     try {
       const resolve = async (state: ImgState, old: string | undefined, side: string) => {

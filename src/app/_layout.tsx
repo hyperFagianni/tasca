@@ -36,6 +36,7 @@ export default function RootLayout() {
           <Stack.Screen name="card/[id]" options={{ title: '' }} />
           <Stack.Screen name="edit" options={{ presentation: 'modal', title: t.newCard }} />
           <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+          <Stack.Screen name="photo" options={{ presentation: 'fullScreenModal', headerShown: false }} />
           <Stack.Screen name="settings" options={{ title: t.settings }} />
           <Stack.Screen name="add" options={{ headerShown: false }} />
         </Stack>

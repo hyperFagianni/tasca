@@ -1,11 +1,13 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { t } from './i18n';
+import { photoBus } from './photoBus';
 
 /** Ridimensiona per non occupare spazio inutile (le foto del telefono pesano diversi MB). */
-async function shrink(uri: string): Promise<string> {
+export async function shrink(uri: string): Promise<string> {
   try {
     const ref = await ImageManipulator.manipulate(uri).resize({ width: 1000 }).renderAsync();
     const out = await ref.saveAsync({ compress: 0.75, format: SaveFormat.JPEG });
@@ -32,7 +34,14 @@ export async function pickImage(source: 'camera' | 'library'): Promise<string | 
 /** Mostra la scelta fotocamera / galleria. */
 export function askImageSource(onPick: (uri: string) => void, onRemove?: () => void) {
   const buttons: any[] = [
-    { text: t.takePhoto, onPress: async () => { const u = await pickImage('camera'); if (u) onPick(u); } },
+    {
+      // Fotocamera di Tasca con il riquadro della carta: restituisce la foto già ritagliata
+      text: t.takePhoto,
+      onPress: () => {
+        photoBus.request(onPick);
+        router.push('/photo');
+      },
+    },
     { text: t.chooseFromLibrary, onPress: async () => { const u = await pickImage('library'); if (u) onPick(u); } },
   ];
   if (onRemove) buttons.push({ text: t.removePhoto, style: 'destructive', onPress: onRemove });
