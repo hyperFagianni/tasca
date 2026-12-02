@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BarcodeView, useBarcodeFallback } from '@/components/BarcodeView';
 import { CardFace } from '@/components/CardFace';
+import { AmbientBackground, GlassButton, GlassSurface, PressableScale } from '@/components/glass';
 import { Button, Chip, Label } from '@/components/ui';
 import { formatLabel, FORMATS, guessFormat, reconcile } from '@/lib/barcode';
 import { t } from '@/lib/i18n';
@@ -26,7 +27,7 @@ import { scanBus } from '@/lib/scanBus';
 import { deleteImage, imageUri, persistImage } from '@/lib/storage';
 import { KNOWN_STORES } from '@/lib/stores';
 import { useStore } from '@/lib/store';
-import { CARD_COLORS, CARD_RATIO, CATEGORY_ICONS, CATEGORY_ORDER, useTheme } from '@/lib/theme';
+import { CARD_COLORS, CARD_RATIO, CATEGORY_ICONS, CATEGORY_ORDER, RADIUS, readableOn, TYPE, useTheme } from '@/lib/theme';
 import { CategoryId, CodeFormat } from '@/lib/types';
 
 /** Un'immagine nel modulo: o un file già salvato (name) o una foto nuova non ancora salvata (tempUri). */
@@ -159,37 +160,36 @@ export default function Edit() {
 
   const photoSlot = (label: string, state: ImgState, set: (s: ImgState) => void) => {
     const uri = imgUri(state);
-    const w = (contentWidth - 12) / 2;
+    const w = (contentWidth - 32 - 12) / 2;
     return (
-      <Pressable
+      <PressableScale
         onPress={() => askImageSource((u) => set({ tempUri: u }), state ? () => set(null) : undefined)}
+        accessibilityRole="button"
+        accessibilityLabel={label}
         style={{ width: w }}>
-        <View
-          style={[
-            styles.photo,
-            { width: w, height: w / CARD_RATIO, borderColor: th.border, backgroundColor: th.surface },
-          ]}>
+        <View style={[styles.photo, { width: w, height: w / CARD_RATIO, backgroundColor: th.inputFill }]}>
           {uri ? (
             <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
           ) : (
-            <Ionicons name="camera-outline" size={28} color={th.textSecondary} />
+            <Ionicons name="camera-outline" size={26} color={th.textSecondary} />
           )}
         </View>
-        <Text style={[styles.photoLabel, { color: th.textSecondary }]}>{label}</Text>
-      </Pressable>
+        <Text style={[TYPE.caption, { color: th.textSecondary, textAlign: 'center', marginTop: 6 }]}>{label}</Text>
+      </PressableScale>
     );
   };
 
-  const input = [styles.input, { backgroundColor: th.surface, color: th.text, borderColor: th.border }];
+  const input = [styles.input, { backgroundColor: th.inputFill, color: th.text }];
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: th.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <AmbientBackground />
       <Stack.Screen
         options={{
           title: existing ? t.editCard : t.newCard,
           headerLeft: () => (
             <Pressable onPress={() => router.back()} hitSlop={10}>
-              <Text style={{ color: th.accent, fontSize: 17 }}>{t.cancel}</Text>
+              <Text style={{ color: th.text, fontSize: 17 }}>{t.cancel}</Text>
             </Pressable>
           ),
           headerRight: () => (
@@ -203,131 +203,156 @@ export default function Edit() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40, alignSelf: 'center', width: Math.min(width, 600) }}
         keyboardShouldPersistTaps="handled">
-        <View style={{ alignItems: 'center', marginBottom: 20 }}>
-          <CardFace name={name || t.storeName} color={color} imageUri={imgUri(front)} width={Math.min(contentWidth, 300)} />
+        <View style={{ alignItems: 'center', marginTop: 4, marginBottom: 24 }}>
+          <CardFace name={name || t.storeName} color={color} imageUri={imgUri(front)} width={Math.min(contentWidth, 280)} />
         </View>
 
-        <Label>{t.storeName}</Label>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder={t.storeNamePlaceholder}
-          placeholderTextColor={th.textSecondary}
-          style={input}
-          autoCapitalize="words"
-          returnKeyType="next"
-        />
-        {suggestions.length ? (
-          <View style={styles.row}>
-            {suggestions.map((s) => (
-              <Chip key={s.name} label={s.name} onPress={() => applySuggestion(s)} />
-            ))}
-          </View>
-        ) : null}
-
-        <Label>{t.cardNumber}</Label>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {/* Nome e numero */}
+        <GlassSurface radius={RADIUS.panel} style={styles.panel}>
+          <Label>{t.storeName}</Label>
           <TextInput
-            value={code}
-            onChangeText={onCodeChange}
-            placeholder={t.cardNumberPlaceholder}
-            placeholderTextColor={th.textSecondary}
-            style={[input, { flex: 1, marginBottom: 0, fontVariant: ['tabular-nums'] }]}
-            autoCapitalize="characters"
-            autoCorrect={false}
+            value={name}
+            onChangeText={setName}
+            placeholder={t.storeNamePlaceholder}
+            placeholderTextColor={th.textTertiary}
+            style={input}
+            autoCapitalize="words"
+            returnKeyType="next"
           />
-          <Pressable
-            onPress={() => router.push({ pathname: '/scan', params: { mode: 'pick' } })}
-            style={[styles.scanBtn, { backgroundColor: th.accent }]}
-            accessibilityLabel={t.scan}>
-            <Ionicons name="scan-outline" size={24} color={th.accentText} />
-          </Pressable>
-        </View>
+          {suggestions.length ? (
+            <View style={[styles.row, { marginTop: -6, marginBottom: 6 }]}>
+              {suggestions.map((s) => (
+                <Chip key={s.name} label={s.name} onPress={() => applySuggestion(s)} />
+              ))}
+            </View>
+          ) : null}
 
-        {code.trim() ? (
-          <View style={{ marginTop: 14, alignItems: 'center' }}>
-            <BarcodeView code={code.trim()} format={format} maxWidth={Math.min(contentWidth, 360)} />
-            {fallback ? <Text style={[styles.warn]}>{t.fallbackWarning}</Text> : null}
-          </View>
-        ) : null}
-
-        <View style={{ height: 18 }} />
-        {code.trim() ? (
-          <View style={styles.formatRow}>
-            <Text style={{ color: th.textSecondary, fontSize: 13, flexShrink: 1 }}>
-              {t.format}: <Text style={{ color: th.text, fontWeight: '700' }}>{formatLabel(reconcile(format, code.trim()))}</Text>
-              {showFormats ? '' : ` · ${t.formatAuto}`}
-            </Text>
-            {!showFormats ? (
-              <Pressable onPress={() => setShowFormats(true)} hitSlop={8}>
-                <Text style={{ color: th.accent, fontSize: 13, fontWeight: '700', marginLeft: 12 }}>{t.formatChange}</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
-        {showFormats ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ marginBottom: 10, marginHorizontal: -16 }}
-            contentContainerStyle={{ paddingHorizontal: 16 }}>
-            {FORMATS.map((f) => (
-              <Chip
-                key={f.id}
-                label={f.id === 'none' ? '123' : f.label}
-                selected={format === f.id}
-                onPress={() => {
-                  setFormat(f.id);
-                  setFormatTouched(true);
-                }}
-              />
-            ))}
-          </ScrollView>
-        ) : null}
-        <View style={{ height: 8 }} />
-
-        <Label>{t.color}</Label>
-        <View style={[styles.row, { marginBottom: 10 }]}>
-          {CARD_COLORS.map((c) => (
-            <Pressable
-              key={c}
-              onPress={() => {
-                setColor(c);
-                setColorTouched(true);
-              }}
-              style={[styles.swatch, { backgroundColor: c, borderColor: color === c ? th.text : 'transparent' }]}
-              accessibilityLabel={c}
+          <Label>{t.cardNumber}</Label>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <TextInput
+              value={code}
+              onChangeText={onCodeChange}
+              placeholder={t.cardNumberPlaceholder}
+              placeholderTextColor={th.textTertiary}
+              style={[input, { flex: 1, marginBottom: 0, fontVariant: ['tabular-nums'] }]}
+              autoCapitalize="characters"
+              autoCorrect={false}
             />
-          ))}
-        </View>
+            <GlassButton
+              onPress={() => router.push({ pathname: '/scan', params: { mode: 'pick' } })}
+              accessibilityLabel={t.scan}
+              icon="scan-outline"
+              iconSize={22}
+              size={48}
+              variant="tinted"
+              style={{ marginLeft: 10 }}
+            />
+          </View>
 
-        <Label>{t.category}</Label>
-        <View style={[styles.row, { marginBottom: 10 }]}>
-          {CATEGORY_ORDER.map((c) => (
-            <Chip key={c} label={t.categories[c]} icon={CATEGORY_ICONS[c]} selected={category === c} onPress={() => setCategory(c)} />
-          ))}
-        </View>
+          {code.trim() ? (
+            <View style={{ marginTop: 14, alignItems: 'center' }}>
+              <View style={styles.barcodeBox}>
+                <BarcodeView code={code.trim()} format={format} maxWidth={Math.min(contentWidth - 32, 360)} />
+              </View>
+              {fallback ? <Text style={[styles.warn]}>{t.fallbackWarning}</Text> : null}
+            </View>
+          ) : null}
 
-        <Label>{t.photos}</Label>
-        <View style={[styles.row, { justifyContent: 'space-between', marginBottom: 18 }]}>
-          {photoSlot(t.front, front, setFront)}
-          {photoSlot(t.back, back, setBack)}
-        </View>
+          {code.trim() ? (
+            <View style={styles.formatRow}>
+              <Text style={[TYPE.footnote, { color: th.textSecondary, flexShrink: 1 }]}>
+                {t.format}: <Text style={{ color: th.text, fontWeight: '600' }}>{formatLabel(reconcile(format, code.trim()))}</Text>
+                {showFormats ? '' : ` · ${t.formatAuto}`}
+              </Text>
+              {!showFormats ? (
+                <Pressable onPress={() => setShowFormats(true)} hitSlop={8}>
+                  <Text style={[TYPE.footnote, { color: th.accent, fontWeight: '600', marginLeft: 12 }]}>{t.formatChange}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+          {showFormats ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginTop: 10, marginHorizontal: -16 }}
+              contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 4 }}>
+              {FORMATS.map((f) => (
+                <Chip
+                  key={f.id}
+                  label={f.id === 'none' ? '123' : f.label}
+                  selected={format === f.id}
+                  onPress={() => {
+                    setFormat(f.id);
+                    setFormatTouched(true);
+                  }}
+                />
+              ))}
+            </ScrollView>
+          ) : null}
+        </GlassSurface>
 
-        <Label>{t.cardholder}</Label>
-        <TextInput value={cardholder} onChangeText={setCardholder} style={input} placeholderTextColor={th.textSecondary} autoCapitalize="words" />
+        {/* Aspetto */}
+        <GlassSurface radius={RADIUS.panel} style={styles.panel}>
+          <Label>{t.color}</Label>
+          <View style={[styles.row, { marginBottom: 8 }]}>
+            {CARD_COLORS.map((c) => {
+              const on = color === c;
+              return (
+                <PressableScale
+                  key={c}
+                  scaleTo={0.88}
+                  onPress={() => {
+                    setColor(c);
+                    setColorTouched(true);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={c}
+                  style={[
+                    styles.swatch,
+                    { backgroundColor: c, boxShadow: on ? `0px 0px 0px 3px ${th.glassFillStrong}, 0px 0px 0px 5px ${c}` : th.shadowSm },
+                  ]}>
+                  {on ? <Ionicons name="checkmark" size={18} color={readableOn(c)} /> : null}
+                </PressableScale>
+              );
+            })}
+          </View>
 
-        <Label>{t.notes}</Label>
-        <TextInput
-          value={notes}
-          onChangeText={setNotes}
-          placeholder={t.notesPlaceholder}
-          placeholderTextColor={th.textSecondary}
-          style={[input, { minHeight: 90, textAlignVertical: 'top' }]}
-          multiline
-        />
+          <Label>{t.category}</Label>
+          <View style={styles.row}>
+            {CATEGORY_ORDER.map((c) => (
+              <Chip key={c} label={t.categories[c]} icon={CATEGORY_ICONS[c]} selected={category === c} onPress={() => setCategory(c)} />
+            ))}
+          </View>
+        </GlassSurface>
 
-        <Button title={t.save} icon="checkmark" onPress={save} disabled={saving} style={{ marginTop: 8 }} />
+        {/* Foto */}
+        <GlassSurface radius={RADIUS.panel} style={styles.panel}>
+          <Label>{t.photos}</Label>
+          <View style={[styles.row, { justifyContent: 'space-between' }]}>
+            {photoSlot(t.front, front, setFront)}
+            {photoSlot(t.back, back, setBack)}
+          </View>
+        </GlassSurface>
+
+        {/* Dettagli */}
+        <GlassSurface radius={RADIUS.panel} style={styles.panel}>
+          <Label>{t.cardholder}</Label>
+          <TextInput value={cardholder} onChangeText={setCardholder} style={input} placeholderTextColor={th.textTertiary} autoCapitalize="words" />
+
+          <Label>{t.notes}</Label>
+          <TextInput
+            value={notes}
+            onChangeText={setNotes}
+            placeholder={t.notesPlaceholder}
+            placeholderTextColor={th.textTertiary}
+            style={[input, { minHeight: 96, textAlignVertical: 'top', marginBottom: 0 }]}
+            multiline
+          />
+        </GlassSurface>
+
+        <Button title={t.save} icon="checkmark" onPress={save} disabled={saving} style={{ marginTop: 6 }} />
         {existing ? <Button title={t.delete} icon="trash-outline" variant="danger" onPress={remove} style={{ marginTop: 12 }} /> : null}
       </ScrollView>
     </KeyboardAvoidingView>
@@ -335,19 +360,28 @@ export default function Edit() {
 }
 
 const styles = StyleSheet.create({
+  panel: { padding: 16, paddingTop: 14, marginBottom: 16 },
   input: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 12,
+    borderRadius: RADIUS.input,
+    borderCurve: 'continuous',
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 13,
+    ...TYPE.body,
     fontSize: 17,
-    marginBottom: 18,
+    marginBottom: 16,
   },
   row: { flexDirection: 'row', flexWrap: 'wrap' },
-  formatRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
-  scanBtn: { width: 50, height: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginLeft: 10 },
-  swatch: { width: 36, height: 36, borderRadius: 18, marginRight: 10, marginBottom: 10, borderWidth: 3 },
-  photo: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  photoLabel: { textAlign: 'center', marginTop: 6, fontSize: 13, fontWeight: '600' },
+  formatRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
+  barcodeBox: { borderRadius: 16, borderCurve: 'continuous', boxShadow: '0px 1px 2px rgba(0,0,0,0.06), 0px 6px 18px rgba(0,0,0,0.10)' },
+  swatch: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    marginRight: 11,
+    marginBottom: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photo: { borderRadius: 16, borderCurve: 'continuous', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   warn: { color: '#B45309', fontSize: 13, textAlign: 'center', marginTop: 8, paddingHorizontal: 12 },
 });

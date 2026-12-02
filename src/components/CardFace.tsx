@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View, ViewStyle } from 'react-native';
 
-import { CARD_RATIO, readableOn } from '@/lib/theme';
+import { CARD_RATIO, readableOn, useTheme } from '@/lib/theme';
 
 interface Props {
   name: string;
@@ -22,16 +22,24 @@ function initials(name: string) {
 
 /** Aspetto della tessera: foto del fronte, oppure tessera colorata con il nome del negozio. */
 export function CardFace({ name, color, imageUri, width, favorite, style }: Props) {
+  const th = useTheme();
   const height = width / CARD_RATIO;
   const fg = readableOn(color);
   const small = width < 160;
+  const radius = Math.round(width * 0.09);
   return (
-    <View style={[styles.card, { width, height, backgroundColor: color, borderRadius: width * 0.06 }, style]}>
+    <View
+      style={[
+        styles.card,
+        { width, height, borderRadius: radius, boxShadow: small ? th.shadowMd : th.shadowLg },
+        style,
+      ]}>
+      {/* Contenuto ritagliato agli angoli squircle; l'ombra resta fuori dal ritaglio */}
+      <View style={[StyleSheet.absoluteFill, styles.clip, { borderRadius: radius, backgroundColor: color }]}>
       {imageUri ? (
         <Image source={{ uri: imageUri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
       ) : (
         <>
-          <View style={[styles.shine, { borderRadius: width }]} />
           <Text
             numberOfLines={2}
             adjustsFontSizeToFit
@@ -40,6 +48,17 @@ export function CardFace({ name, color, imageUri, width, favorite, style }: Prop
           </Text>
         </>
       )}
+      </View>
+      {/* Riflesso speculare diagonale e bordo luminoso rifrangente */}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, borderCurve: 'continuous', backgroundImage: SPECULAR }]} />
+      <View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          styles.edge,
+          { borderRadius: radius },
+        ]}
+      />
       {favorite ? (
         <View style={styles.star}>
           <Ionicons name="star" size={small ? 10 : 14} color="#F59E0B" />
@@ -49,32 +68,27 @@ export function CardFace({ name, color, imageUri, width, favorite, style }: Prop
   );
 }
 
+const SPECULAR = 'linear-gradient(135deg, rgba(255,255,255,0.32) 0%, rgba(255,255,255,0.06) 38%, rgba(255,255,255,0) 55%)';
+
 const styles = StyleSheet.create({
-  card: {
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
+  card: { borderCurve: 'continuous' },
+  clip: { overflow: 'hidden', borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  edge: {
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.55)',
+    borderLeftColor: 'rgba(255,255,255,0.40)',
+    borderBottomColor: 'rgba(0,0,0,0.14)',
+    borderRightColor: 'rgba(0,0,0,0.10)',
   },
-  shine: {
-    position: 'absolute',
-    width: '120%',
-    height: '160%',
-    top: '-90%',
-    left: '-30%',
-    backgroundColor: 'rgba(255,255,255,0.12)',
-  },
-  name: { fontWeight: '800', textAlign: 'center', paddingHorizontal: 8, letterSpacing: 0.3 },
+  name: { fontWeight: '700', textAlign: 'center', paddingHorizontal: 8, letterSpacing: -0.2 },
   star: {
     position: 'absolute',
-    top: 4,
-    right: 4,
+    top: 5,
+    right: 5,
     backgroundColor: 'rgba(255,255,255,0.92)',
     borderRadius: 10,
     padding: 2,
+    boxShadow: '0px 1px 3px rgba(0,0,0,0.2)',
   },
 });

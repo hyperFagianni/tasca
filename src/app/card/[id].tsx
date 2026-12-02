@@ -8,14 +8,16 @@ import * as Linking from 'expo-linking';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BarcodeView } from '@/components/BarcodeView';
 import { CardFace } from '@/components/CardFace';
+import { AmbientBackground, GlassSurface, PressableScale } from '@/components/glass';
 import { t } from '@/lib/i18n';
 import { imageUri } from '@/lib/storage';
 import { useStore } from '@/lib/store';
-import { CARD_RATIO, CATEGORY_ICONS, useTheme } from '@/lib/theme';
+import { CARD_RATIO, CATEGORY_ICONS, RADIUS, TYPE, useTheme } from '@/lib/theme';
 
 /** Alza la luminosità mentre la schermata è visibile e la ripristina all'uscita. */
 function useMaxBrightness(enabled: boolean) {
@@ -75,7 +77,11 @@ export default function CardDetail() {
   }, [id]);
 
   if (!card) {
-    return <View style={{ flex: 1, backgroundColor: th.background }} />;
+    return (
+      <View style={{ flex: 1 }}>
+        <AmbientBackground />
+      </View>
+    );
   }
 
   const contentWidth = Math.min(width, 520) - 32;
@@ -97,68 +103,75 @@ export default function CardDetail() {
   };
 
   const action = (icon: string, label: string, onPress: () => void, color?: string) => (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.action, { backgroundColor: th.surface, opacity: pressed ? 0.7 : 1 }]}>
-      <Ionicons name={icon as any} size={22} color={color ?? th.accent} />
-      <Text style={[styles.actionText, { color: th.text }]}>{label}</Text>
-    </Pressable>
+    <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ flex: 1 }}>
+      <GlassSurface radius={20} style={styles.action}>
+        <Ionicons name={icon as any} size={22} color={color ?? th.accent} />
+        <Text style={[TYPE.caption, { color: th.text, marginTop: 5 }]}>{label}</Text>
+      </GlassSurface>
+    </PressableScale>
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: th.background }}>
-      <Stack.Screen
-        options={{
-          title: card.name,
-          headerRight: () => (
-            <Pressable onPress={() => router.push({ pathname: '/edit', params: { id: card.id } })} hitSlop={10}>
-              <Text style={{ color: th.accent, fontSize: 17 }}>{t.edit}</Text>
-            </Pressable>
-          ),
-        }}
-      />
+    <View style={{ flex: 1 }}>
+      <AmbientBackground />
+      <Stack.Screen options={{ title: card.name }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ alignItems: 'center', padding: 16, paddingBottom: insets.bottom + 32 }}>
-        {/* Codice: sempre su riquadro bianco per la lettura alla cassa */}
-        <View style={[styles.codeCard, { width: contentWidth }]}>
-          <Text style={styles.storeName} numberOfLines={1}>
-            {card.name}
-          </Text>
-          {card.format !== 'none' ? <BarcodeView code={card.code} format={card.format} maxWidth={contentWidth - 16} /> : null}
-          <Pressable onPress={copy} hitSlop={8}>
-            <Text style={[styles.code, card.format === 'none' && styles.codeBig]} selectable>
-              {card.code}
-            </Text>
-          </Pressable>
-          <Text style={styles.copyHint}>{copied ? t.copied : t.tapToCopy}</Text>
-          {card.cardholder ? <Text style={styles.holder}>{card.cardholder}</Text> : null}
-        </View>
+        {/* Codice: riquadro BIANCO PURO (massimo contrasto per il lettore della cassa) in una cornice di vetro.
+            Compare con una semplice dissolvenza, senza rimbalzo. */}
+        <Animated.View entering={FadeIn.duration(180)}>
+          <GlassSurface radius={RADIUS.code + 8} elevation="lg" style={[styles.codeFrame, { width: contentWidth }]}>
+            <View style={styles.codeCard}>
+              <View style={styles.codeHeader}>
+                <View style={[styles.dot, { backgroundColor: card.color }]} />
+                <Text style={styles.storeName} numberOfLines={1}>
+                  {card.name}
+                </Text>
+              </View>
+              {card.format !== 'none' ? <BarcodeView code={card.code} format={card.format} maxWidth={contentWidth - 20} /> : null}
+              <Pressable onPress={copy} hitSlop={8}>
+                <Text style={[styles.code, card.format === 'none' && styles.codeBig]} selectable>
+                  {card.code}
+                </Text>
+              </Pressable>
+              <View style={styles.copyRow}>
+                <Ionicons name={copied ? 'checkmark-circle' : 'copy-outline'} size={13} color={copied ? '#16A34A' : '#8E8E93'} />
+                <Text style={[styles.copyHint, copied && { color: '#16A34A' }]}>{copied ? t.copied : t.tapToCopy}</Text>
+              </View>
+              {card.cardholder ? <Text style={styles.holder}>{card.cardholder}</Text> : null}
+            </View>
+          </GlassSurface>
+        </Animated.View>
 
-        <View style={[styles.actions, { width: contentWidth }]}>
+        <Animated.View entering={FadeInDown.delay(80).duration(260)} style={[styles.actions, { width: contentWidth }]}>
           {action(card.favorite ? 'star' : 'star-outline', t.favorite, () => toggleFavorite(card.id), th.star)}
           {action('share-outline', t.share, share)}
           {action('create-outline', t.edit, () => router.push({ pathname: '/edit', params: { id: card.id } }))}
-        </View>
+        </Animated.View>
 
         {hasPhotos ? (
           <View style={{ width: contentWidth, marginTop: 8 }}>
             <Pressable onPress={() => card.backImage && card.frontImage && setSide(side === 'front' ? 'back' : 'front')}>
-              <View style={[styles.photo, { width: contentWidth, height: contentWidth / CARD_RATIO }]}>
-                <Image source={{ uri: imageUri(shownImage) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+              <View style={{ width: contentWidth, height: contentWidth / CARD_RATIO, borderRadius: 22, borderCurve: 'continuous', boxShadow: th.shadowLg }}>
+                <View style={[styles.photo, StyleSheet.absoluteFill]}>
+                  <Image source={{ uri: imageUri(shownImage) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+                </View>
               </View>
             </Pressable>
             {card.frontImage && card.backImage ? (
-              <View style={styles.segment}>
-                {(['front', 'back'] as const).map((s) => (
+              <GlassSurface radius={18} style={styles.segment}>
+                {(['front', 'back'] as const).map((sd) => (
                   <Pressable
-                    key={s}
-                    onPress={() => setSide(s)}
-                    style={[styles.segBtn, { backgroundColor: side === s ? th.accent : th.surface }]}>
-                    <Text style={{ color: side === s ? th.accentText : th.text, fontWeight: '600' }}>
-                      {s === 'front' ? t.front : t.back}
+                    key={sd}
+                    onPress={() => setSide(sd)}
+                    style={[styles.segBtn, side === sd && { backgroundColor: th.accent, boxShadow: th.shadowAccent }]}>
+                    <Text style={[TYPE.caption, { fontSize: 13, color: side === sd ? th.accentText : th.text }]}>
+                      {sd === 'front' ? t.front : t.back}
                     </Text>
                   </Pressable>
                 ))}
-              </View>
+              </GlassSurface>
             ) : null}
           </View>
         ) : (
@@ -172,11 +185,11 @@ export default function CardDetail() {
             <Text style={[styles.metaText, { color: th.textSecondary }]}> · {t.usedTimes(card.usageCount)}</Text>
           </View>
           {card.notes ? (
-            <View style={[styles.notes, { backgroundColor: th.surface }]}>
-              <Text style={{ color: th.text, fontSize: 15, lineHeight: 21 }} selectable>
+            <GlassSurface radius={RADIUS.panel} style={styles.notes}>
+              <Text style={[TYPE.body, { color: th.text, lineHeight: 22 }]} selectable>
                 {card.notes}
               </Text>
-            </View>
+            </GlassSurface>
           ) : null}
         </View>
       </ScrollView>
@@ -185,31 +198,41 @@ export default function CardDetail() {
 }
 
 const styles = StyleSheet.create({
+  codeFrame: { padding: 8 },
   codeCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    paddingVertical: 20,
-    paddingHorizontal: 8,
+    borderRadius: RADIUS.code,
+    borderCurve: 'continuous',
+    paddingTop: 16,
+    paddingBottom: 18,
+    paddingHorizontal: 2,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(0,0,0,0.08)',
   },
-  storeName: { color: '#111', fontSize: 20, fontWeight: '800', marginBottom: 8, paddingHorizontal: 12 },
-  code: { color: '#111', fontSize: 20, fontWeight: '700', letterSpacing: 2, marginTop: 10, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  codeHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 6, paddingHorizontal: 16, maxWidth: '100%' },
+  dot: { width: 10, height: 10, borderRadius: 5, marginRight: 8 },
+  storeName: { color: '#0B0B0F', fontSize: 19, fontWeight: '700', letterSpacing: -0.3, flexShrink: 1 },
+  code: {
+    color: '#0B0B0F',
+    fontSize: 21,
+    fontWeight: '600',
+    letterSpacing: 2.5,
+    marginTop: 8,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
   codeBig: { fontSize: 32, marginVertical: 24 },
-  copyHint: { color: '#888', fontSize: 12, marginTop: 4 },
-  holder: { color: '#444', fontSize: 14, marginTop: 8 },
-  actions: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 16, gap: 10 },
-  action: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 14 },
-  actionText: { fontSize: 12, fontWeight: '600', marginTop: 4 },
-  photo: { borderRadius: 16, overflow: 'hidden', backgroundColor: '#ddd' },
-  segment: { flexDirection: 'row', justifyContent: 'center', marginTop: 10, gap: 8 },
-  segBtn: { paddingHorizontal: 18, paddingVertical: 8, borderRadius: 18 },
-  meta: { marginTop: 18 },
+  copyRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 4 },
+  copyHint: { color: '#8E8E93', fontSize: 12, fontWeight: '500' },
+  holder: { color: '#3A3A3C', fontSize: 14, fontWeight: '500', marginTop: 8 },
+  actions: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 18, gap: 12 },
+  action: { alignItems: 'center', paddingVertical: 14 },
+  photo: { borderRadius: 22, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: '#ddd' },
+  segment: { flexDirection: 'row', alignSelf: 'center', marginTop: 14, padding: 3 },
+  segBtn: { paddingHorizontal: 20, paddingVertical: 7, borderRadius: 15, borderCurve: 'continuous' },
+  meta: { marginTop: 20 },
   metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  metaText: { fontSize: 13, marginLeft: 4 },
-  notes: { marginTop: 14, padding: 14, borderRadius: 14 },
+  metaText: { ...TYPE.footnote, marginLeft: 4 },
+  notes: { marginTop: 14, padding: 16 },
 });

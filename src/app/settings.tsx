@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AmbientBackground } from '@/components/glass';
 import { Section } from '@/components/ui';
 import { exportBackup, pickBackup } from '@/lib/backup';
 import { t } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
-import { useTheme } from '@/lib/theme';
+import { TYPE, useTheme } from '@/lib/theme';
 
 export default function Settings() {
   const th = useTheme();
@@ -58,7 +59,9 @@ export default function Settings() {
         { opacity: pressed ? 0.6 : 1 },
         !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: th.border },
       ]}>
-      <Ionicons name={icon as any} size={22} color={th.accent} style={{ marginRight: 12 }} />
+      <View style={[styles.iconTile, { backgroundColor: th.accent }]}>
+        <Ionicons name={icon as any} size={17} color={th.accentText} />
+      </View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.rowTitle, { color: th.text }]}>{title}</Text>
         <Text style={[styles.rowHint, { color: th.textSecondary }]}>{hint}</Text>
@@ -68,8 +71,9 @@ export default function Settings() {
   );
 
   return (
+    <View style={{ flex: 1 }}>
+      <AmbientBackground />
     <ScrollView
-      style={{ backgroundColor: th.background }}
       contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}
       contentInsetAdjustmentBehavior="automatic">
       <Section title={t.display}>
@@ -94,11 +98,13 @@ export default function Settings() {
         </View>
       </Section>
     </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14 },
-  rowTitle: { fontSize: 16, fontWeight: '600' },
-  rowHint: { fontSize: 13, marginTop: 2, lineHeight: 18 },
+  rowTitle: { ...TYPE.body, fontWeight: '600' },
+  rowHint: { ...TYPE.footnote, marginTop: 2, lineHeight: 18 },
+  iconTile: { width: 30, height: 30, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
 });

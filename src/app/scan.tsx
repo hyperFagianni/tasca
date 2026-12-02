@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GlassButton, GlassSurface, PressableScale } from '@/components/glass';
 import { Button } from '@/components/ui';
 import { normalizeScannedType } from '@/lib/barcode';
 import { t } from '@/lib/i18n';
@@ -91,13 +92,17 @@ export default function Scan() {
       />
 
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
-        <Pressable onPress={() => router.back()} hitSlop={12} style={styles.roundBtn} accessibilityLabel={t.cancel}>
-          <Ionicons name="close" size={26} color="#fff" />
-        </Pressable>
-        <Text style={styles.title}>{t.scanTitle}</Text>
-        <Pressable onPress={() => setTorch((v) => !v)} hitSlop={12} style={styles.roundBtn} accessibilityLabel={t.torch}>
-          <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={22} color="#fff" />
-        </Pressable>
+        <GlassButton onPress={() => router.back()} icon="close" iconSize={24} iconColor="#fff" accessibilityLabel={t.cancel} />
+        <GlassSurface radius={18} elevation="none" style={styles.titlePill}>
+          <Text style={styles.title}>{t.scanTitle}</Text>
+        </GlassSurface>
+        <GlassButton
+          onPress={() => setTorch((v) => !v)}
+          icon={torch ? 'flashlight' : 'flashlight-outline'}
+          iconSize={20}
+          iconColor={torch ? '#FFD60A' : '#fff'}
+          accessibilityLabel={t.torch}
+        />
       </View>
 
       <View style={styles.center} pointerEvents="none">
@@ -106,14 +111,18 @@ export default function Scan() {
       </View>
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 20 }]}>
-        <Pressable onPress={fromPhoto} style={styles.bottomBtn}>
-          <Ionicons name="image-outline" size={22} color="#fff" />
-          <Text style={styles.bottomText}>{t.fromPhoto}</Text>
-        </Pressable>
-        <Pressable onPress={manual} style={styles.bottomBtn}>
-          <Ionicons name="keypad-outline" size={22} color="#fff" />
-          <Text style={styles.bottomText}>{t.manualEntry}</Text>
-        </Pressable>
+        <PressableScale onPress={fromPhoto} accessibilityRole="button" accessibilityLabel={t.fromPhoto}>
+          <GlassSurface radius={22} elevation="md" style={styles.bottomBtn}>
+            <Ionicons name="image-outline" size={22} color="#fff" />
+            <Text style={styles.bottomText}>{t.fromPhoto}</Text>
+          </GlassSurface>
+        </PressableScale>
+        <PressableScale onPress={manual} accessibilityRole="button" accessibilityLabel={t.manualEntry}>
+          <GlassSurface radius={22} elevation="md" style={styles.bottomBtn}>
+            <Ionicons name="keypad-outline" size={22} color="#fff" />
+            <Text style={styles.bottomText}>{t.manualEntry}</Text>
+          </GlassSurface>
+        </PressableScale>
       </View>
     </View>
   );
@@ -132,12 +141,29 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
   },
-  title: { color: '#fff', fontSize: 17, fontWeight: '700' },
-  roundBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
-  frame: { width: '78%', aspectRatio: 1.586, borderRadius: 18, borderWidth: 3, borderColor: 'rgba(255,255,255,0.9)' },
-  hint: { color: '#fff', marginTop: 18, fontSize: 15, textAlign: 'center', paddingHorizontal: 40, textShadowColor: '#000', textShadowRadius: 6 },
+  title: { color: '#fff', fontSize: 16, fontWeight: '600', letterSpacing: -0.2 },
+  titlePill: { paddingHorizontal: 16, paddingVertical: 9 },
+  frame: {
+    width: '78%',
+    aspectRatio: 1.586,
+    borderRadius: 24,
+    borderCurve: 'continuous',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.95)',
+    boxShadow: '0px 0px 24px rgba(255,255,255,0.35)',
+  },
+  hint: {
+    color: '#fff',
+    marginTop: 20,
+    fontSize: 15,
+    fontWeight: '500',
+    textAlign: 'center',
+    paddingHorizontal: 40,
+    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowRadius: 8,
+  },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', justifyContent: 'space-evenly' },
-  bottomBtn: { alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.5)', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 16, minWidth: 130 },
+  bottomBtn: { alignItems: 'center', paddingVertical: 12, paddingHorizontal: 20, minWidth: 140 },
   bottomText: { color: '#fff', marginTop: 4, fontSize: 14, fontWeight: '600' },
   permTitle: { color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 16 },
   permText: { color: '#ccc', fontSize: 15, textAlign: 'center', marginTop: 8, lineHeight: 21 },

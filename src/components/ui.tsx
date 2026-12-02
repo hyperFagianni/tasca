@@ -1,9 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, ViewStyle } from 'react-native';
 
-import { useTheme } from '@/lib/theme';
+import { RADIUS, TYPE, useTheme } from '@/lib/theme';
 
+import { GlassButton, GlassEdge, GlassSurface, PressableScale, Specular } from './glass';
+
+/** Chip a pillola in vetro; selezionata diventa corallo pieno. */
 export function Chip({
   label,
   selected,
@@ -18,21 +21,27 @@ export function Chip({
   color?: string;
 }) {
   const th = useTheme();
-  const bg = selected ? (color ?? th.accent) : th.surface;
+  const fill = selected ? (color ?? th.accent) : th.glassFillStrong;
   const fg = selected ? th.accentText : th.text;
+  const r = 18;
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
-      style={({ pressed }) => [
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      style={[
         styles.chip,
-        { backgroundColor: bg, borderColor: selected ? bg : th.border, opacity: pressed ? 0.7 : 1 },
+        { backgroundColor: fill, borderRadius: r, boxShadow: selected ? th.shadowAccent : th.shadowSm },
       ]}>
-      {icon ? <Ionicons name={icon as any} size={14} color={fg} style={{ marginRight: 4 }} /> : null}
-      <Text style={{ color: fg, fontSize: 14, fontWeight: '600' }}>{label}</Text>
-    </Pressable>
+      <Specular radius={r} th={th} />
+      <GlassEdge radius={r} th={th} />
+      {icon ? <Ionicons name={icon as any} size={14} color={fg} style={{ marginRight: 5 }} /> : null}
+      <Text style={[TYPE.callout, { color: fg, fontWeight: selected ? '600' : '500' }]}>{label}</Text>
+    </PressableScale>
   );
 }
 
+/** Pulsante a pillola: primary = corallo, secondary = vetro, danger = vetro con testo rosso. */
 export function Button({
   title,
   onPress,
@@ -48,31 +57,28 @@ export function Button({
   style?: ViewStyle;
   disabled?: boolean;
 }) {
-  const th = useTheme();
-  const bg = variant === 'primary' ? th.accent : th.surface;
-  const fg = variant === 'primary' ? th.accentText : variant === 'danger' ? th.danger : th.text;
   return (
-    <Pressable
-      disabled={disabled}
+    <GlassButton
+      label={title}
+      icon={icon}
+      iconSize={19}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.btn,
-        { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.75 : 1 },
-        variant !== 'primary' && { borderWidth: StyleSheet.hairlineWidth, borderColor: th.border },
-        style,
-      ]}>
-      {icon ? <Ionicons name={icon as any} size={18} color={fg} style={{ marginRight: 8 }} /> : null}
-      <Text style={{ color: fg, fontSize: 16, fontWeight: '700' }}>{title}</Text>
-    </Pressable>
+      disabled={disabled}
+      size={52}
+      shape="pill"
+      variant={variant === 'primary' ? 'tinted' : variant === 'danger' ? 'danger' : 'glass'}
+      style={style}
+    />
   );
 }
 
+/** Gruppo di righe (stile Impostazioni di iOS) su pannello di vetro. */
 export function Section({ title, children, footer }: { title?: string; children: ReactNode; footer?: string }) {
   const th = useTheme();
   return (
-    <View style={{ marginBottom: 22 }}>
+    <View style={{ marginBottom: 26 }}>
       {title ? <Text style={[styles.sectionTitle, { color: th.textSecondary }]}>{title}</Text> : null}
-      <View style={[styles.sectionBody, { backgroundColor: th.surface }]}>{children}</View>
+      <GlassSurface radius={RADIUS.panel}>{children}</GlassSurface>
       {footer ? <Text style={[styles.footer, { color: th.textSecondary }]}>{footer}</Text> : null}
     </View>
   );
@@ -87,29 +93,16 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderCurve: 'continuous',
     marginRight: 8,
     marginBottom: 8,
   },
-  btn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderRadius: 14,
-  },
   sectionTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    ...TYPE.section,
     marginBottom: 8,
-    marginLeft: 4,
+    marginLeft: 6,
   },
-  sectionBody: { borderRadius: 14, overflow: 'hidden' },
-  footer: { fontSize: 13, marginTop: 6, marginHorizontal: 4, lineHeight: 18 },
+  footer: { ...TYPE.footnote, marginTop: 8, marginHorizontal: 6, lineHeight: 18 },
 });

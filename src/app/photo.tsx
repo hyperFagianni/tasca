@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, LayoutChangeEvent, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GlassButton, GlassSurface, PressableScale } from '@/components/glass';
 import { Button } from '@/components/ui';
 import { t } from '@/lib/i18n';
 import { photoBus } from '@/lib/photoBus';
@@ -112,21 +113,25 @@ export default function Photo() {
       ) : null}
 
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
-        <Pressable onPress={close} hitSlop={12} style={styles.roundBtn} accessibilityLabel={t.cancel}>
-          <Ionicons name="close" size={26} color="#fff" />
-        </Pressable>
-        <Text style={styles.title}>{t.photoTitle}</Text>
+        <GlassButton onPress={close} icon="close" iconSize={24} iconColor="#fff" accessibilityLabel={t.cancel} />
+        <GlassSurface radius={18} elevation="none" style={styles.titlePill}>
+          <Text style={styles.title}>{t.photoTitle}</Text>
+        </GlassSurface>
         <View style={{ width: 44 }} />
       </View>
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 28 }]}>
-        <Pressable
+        <PressableScale
           onPress={shoot}
           disabled={busy || !ready}
+          scaleTo={0.9}
+          accessibilityRole="button"
           accessibilityLabel={t.shutter}
-          style={({ pressed }) => [styles.shutter, { opacity: pressed || !ready ? 0.6 : 1 }]}>
-          {busy ? <ActivityIndicator color="#000" /> : <View style={styles.shutterInner} />}
-        </Pressable>
+          style={{ opacity: ready ? 1 : 0.6 }}>
+          <GlassSurface radius={40} elevation="lg" style={styles.shutter}>
+            {busy ? <ActivityIndicator color="#000" /> : <View style={styles.shutterInner} />}
+          </GlassSurface>
+        </PressableScale>
       </View>
     </View>
   );
@@ -145,20 +150,19 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
   },
-  title: { color: '#fff', fontSize: 17, fontWeight: '700' },
-  roundBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
-  frame: { position: 'absolute', borderRadius: 16, borderWidth: 3, borderColor: '#fff' },
+  title: { color: '#fff', fontSize: 16, fontWeight: '600', letterSpacing: -0.2 },
+  titlePill: { paddingHorizontal: 16, paddingVertical: 9 },
+  frame: {
+    position: 'absolute',
+    borderRadius: 18,
+    borderCurve: 'continuous',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.95)',
+    boxShadow: '0px 0px 24px rgba(255,255,255,0.35)',
+  },
   hint: { position: 'absolute', left: 0, right: 0, color: '#fff', fontSize: 15, textAlign: 'center', paddingHorizontal: 32 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
-  shutter: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    borderWidth: 4,
-    borderColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  shutterInner: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#fff' },
+  shutter: { width: 80, height: 80, alignItems: 'center', justifyContent: 'center' },
+  shutterInner: { width: 62, height: 62, borderRadius: 31, backgroundColor: '#fff', boxShadow: '0px 2px 8px rgba(0,0,0,0.25)' },
   permTitle: { color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 16, textAlign: 'center' },
 });

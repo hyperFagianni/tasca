@@ -29,9 +29,17 @@ src/lib/store.tsx        Context React con tutte le azioni sulle carte; sortCard
 src/lib/barcode.ts       Mappatura formati, normalizzazione tipo scansionato, guessFormat, renderBarcode con fallback
 src/lib/backup.ts        Export JSON (con immagini base64) via share sheet; import con DocumentPicker
 src/lib/i18n.ts          Testi IT (default) + EN, scelti da expo-localization
-src/lib/theme.ts         Colori chiaro/scuro, palette carte, icone categorie
+src/lib/theme.ts         Token di design (colori chiaro/scuro, vetro, ombre, raggi, tipografia), palette carte, icone categorie
+src/components/glass.tsx Liquid Glass: AmbientBackground, GlassSurface, GlassButton, PressableScale
 src/lib/stores.ts        Suggerimenti nomi negozi (solo testo + colore, nessun logo/marchio grafico)
 ```
+
+## Stile grafico (Liquid Glass)
+- Accento corallo `#FF6A4D` (scuro `#FF8466`), denim `#3B5B8C` per i secondari: in armonia con l'icona.
+- Ogni schermata disegna `<AmbientBackground />`; superfici con `GlassSurface`, pulsanti con `GlassButton`/`Button`.
+- Vetro: `GlassView` nativo su iOS 26, `expo-blur` su iOS precedenti, vetro statico su Android (60fps).
+- Ombre con `boxShadow` (stringhe in `theme`), angoli con `borderCurve: 'continuous'`: non usare `overflow: 'hidden'` sulla stessa View che ha l'ombra.
+- Il riquadro del codice nel dettaglio resta BIANCO PURO (leggibilità alla cassa).
 
 ## ⚠️ Regole critiche sui dati (NON violarle)
 1. **I dati degli utenti non devono MAI andare persi con un aggiornamento.**

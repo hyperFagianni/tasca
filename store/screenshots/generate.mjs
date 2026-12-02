@@ -43,8 +43,29 @@ const CHROME = CHROME_CANDIDATES.find((p) => existsSync(p));
 if (!CHROME) throw new Error('Chrome non trovato: imposta CHROME_PATH');
 
 // ---- Tema (copiato da src/lib/theme.ts) ----
-const LIGHT = { background: '#F4F4F7', surface: '#FFFFFF', surfaceAlt: '#ECECF1', text: '#111114', textSecondary: '#6B6B76', border: '#DADAE2', accent: '#4F46E5', accentText: '#FFFFFF', star: '#F59E0B' };
-const DARK = { background: '#000000', surface: '#1C1C20', surfaceAlt: '#2A2A30', text: '#F5F5F7', textSecondary: '#A1A1AA', border: '#33333A', accent: '#818CF8', accentText: '#0B0B10', star: '#FBBF24' };
+const LIGHT = {
+  text: '#0B0B0F', textSecondary: 'rgba(60,60,67,0.62)', border: 'rgba(60,60,67,0.14)', accent: '#FF6A4D', accentText: '#FFFFFF', star: '#F5A524',
+  glassFill: 'rgba(255,255,255,0.55)', glassFillStrong: 'rgba(255,255,255,0.78)', glassEdgeLight: 'rgba(255,255,255,0.95)', glassEdgeDark: 'rgba(0,0,0,0.07)',
+  specular: 'linear-gradient(135deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.08) 42%, rgba(255,255,255,0) 60%)',
+  inputFill: 'rgba(118,118,128,0.10)',
+  ambient: 'radial-gradient(circle at 0% 0%, rgba(255,150,110,0.30) 0%, rgba(255,150,110,0) 55%), radial-gradient(circle at 100% 100%, rgba(80,120,200,0.22) 0%, rgba(80,120,200,0) 60%), linear-gradient(180deg, #F7F1EC 0%, #EEF0F7 100%)',
+  shadowSm: '0px 1px 2px rgba(0,0,0,0.06), 0px 4px 12px rgba(0,0,0,0.06)',
+  shadowMd: '0px 2px 4px rgba(0,0,0,0.06), 0px 10px 28px rgba(0,0,0,0.10)',
+  shadowLg: '0px 4px 8px rgba(0,0,0,0.08), 0px 18px 48px rgba(0,0,0,0.18)',
+  shadowAccent: '0px 4px 10px rgba(255,106,77,0.30), 0px 16px 36px rgba(255,106,77,0.28)',
+};
+const DARK = {
+  text: '#F5F5F7', textSecondary: 'rgba(235,235,245,0.62)', border: 'rgba(255,255,255,0.12)', accent: '#FF8466', accentText: '#FFFFFF', star: '#FFC53D',
+  glassFill: 'rgba(28,30,40,0.45)', glassFillStrong: 'rgba(36,38,50,0.72)', glassEdgeLight: 'rgba(255,255,255,0.22)', glassEdgeDark: 'rgba(0,0,0,0.35)',
+  specular: 'linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.03) 42%, rgba(255,255,255,0) 60%)',
+  inputFill: 'rgba(118,118,128,0.24)',
+  ambient: 'radial-gradient(circle at 0% 0%, rgba(80,92,170,0.38) 0%, rgba(80,92,170,0) 55%), radial-gradient(circle at 100% 100%, rgba(255,106,77,0.16) 0%, rgba(255,106,77,0) 60%), linear-gradient(180deg, #07080C 0%, #0E1220 100%)',
+  shadowSm: '0px 1px 2px rgba(0,0,0,0.30), 0px 4px 12px rgba(0,0,0,0.25)',
+  shadowMd: '0px 2px 4px rgba(0,0,0,0.30), 0px 10px 28px rgba(0,0,0,0.40)',
+  shadowLg: '0px 4px 8px rgba(0,0,0,0.35), 0px 18px 48px rgba(0,0,0,0.55)',
+  shadowAccent: '0px 4px 10px rgba(255,132,102,0.30), 0px 16px 36px rgba(255,106,77,0.30)',
+};
+const CARD_SPECULAR = 'linear-gradient(135deg, rgba(255,255,255,0.32) 0%, rgba(255,255,255,0.06) 38%, rgba(255,255,255,0) 55%)';
 const CARD_COLORS = ['#4F46E5', '#2563EB', '#0891B2', '#059669', '#16A34A', '#65A30D', '#CA8A04', '#EA580C', '#DC2626', '#DB2777', '#9333EA', '#475569', '#111827', '#B45309', '#0F766E', '#BE123C'];
 const CATEGORY_ICONS = { grocery: 'cart-outline', fashion: 'shirt-outline', beauty: 'sparkles-outline', pharmacy: 'medkit-outline', electronics: 'phone-portrait-outline', home: 'hammer-outline', fuel: 'car-outline', food: 'restaurant-outline', sport: 'football-outline', travel: 'airplane-outline', books: 'book-outline', other: 'pricetag-outline' };
 const CATEGORY_ORDER = Object.keys(CATEGORY_ICONS);
@@ -63,7 +84,7 @@ const L = {
     cardsCount: (n) => `${n} carte`, edit: 'Modifica', share: 'Condividi', favorite: 'Preferita', tapToCopy: 'Tocca il numero per copiarlo',
     usedTimes: (n) => `Usata ${n} volte`, scanTitle: 'Scansiona carta', scanHint: 'Inquadra il codice a barre o il QR code della carta',
     fromPhoto: 'Da foto', manualEntry: 'Inserisci a mano', newCard: 'Nuova carta', cancel: 'Annulla', save: 'Salva', storeName: 'Nome negozio',
-    cardNumber: 'Numero / codice', format: 'Formato codice', color: 'Colore', category: 'Categoria', settings: 'Impostazioni', display: 'Visualizzazione',
+    cardNumber: 'Numero / codice', format: 'Formato codice', formatAuto: 'rilevato in automatico', formatChange: 'Cambia', color: 'Colore', category: 'Categoria', settings: 'Impostazioni', display: 'Visualizzazione',
     maxBrightness: 'Luminosità massima', maxBrightnessHint: 'Alza la luminosità quando mostri una carta, per una lettura più facile alla cassa.',
     haptics: 'Vibrazione', hapticsHint: 'Feedback tattile durante la scansione.', backupSection: 'Backup e ripristino',
     autoBackupInfoIos: 'Le tue carte restano sul telefono e non vengono cancellate dagli aggiornamenti. Sono incluse nel backup iCloud del dispositivo (Impostazioni › il tuo nome › iCloud › Backup iCloud).',
@@ -93,7 +114,7 @@ const L = {
     cardsCount: (n) => `${n} cards`, edit: 'Edit', share: 'Share', favorite: 'Favorite', tapToCopy: 'Tap the number to copy it',
     usedTimes: (n) => `Used ${n} times`, scanTitle: 'Scan card', scanHint: 'Point the camera at the card barcode or QR code',
     fromPhoto: 'From photo', manualEntry: 'Enter manually', newCard: 'New card', cancel: 'Cancel', save: 'Save', storeName: 'Store name',
-    cardNumber: 'Number / code', format: 'Code format', color: 'Color', category: 'Category', settings: 'Settings', display: 'Display',
+    cardNumber: 'Number / code', format: 'Code format', formatAuto: 'detected automatically', formatChange: 'Change', color: 'Color', category: 'Category', settings: 'Settings', display: 'Display',
     maxBrightness: 'Maximum brightness', maxBrightnessHint: 'Raise brightness when showing a card, for easier scanning at checkout.',
     haptics: 'Haptics', hapticsHint: 'Haptic feedback while scanning.', backupSection: 'Backup & restore',
     autoBackupInfoIos: 'Your cards stay on your phone and are never erased by updates. They are included in your device iCloud Backup.',
@@ -170,24 +191,34 @@ function initials(name) {
   return w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[1][0]).toUpperCase();
 }
 
-/** Come CardFace. */
+/** Come CardFace: angoli squircle, ombra morbida, riflesso diagonale, bordo luminoso. */
 function cardFace(name, color, width, favorite = false) {
   const h = width / CARD_RATIO;
   const small = width < 160;
   const fs = small ? (name.length > 10 ? 13 : 18) : 28;
   const label = name.length > 14 && small ? initials(name) : name;
-  return `<div class="chk" style="position:relative;width:${width}px;height:${h}px;background:${color};border-radius:${width * 0.06}px;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 6px rgba(0,0,0,.15)">
-    <div style="position:absolute;width:120%;height:160%;top:-90%;left:-30%;background:rgba(255,255,255,.12);border-radius:${width}px"></div>
-    <div class="fit-text" style="position:relative;color:${readableOn(color)};font-size:${fs}px;font-weight:800;letter-spacing:.3px;text-align:center;padding:0 8px;line-height:1.15;max-width:100%">${esc(label)}</div>
-    ${favorite ? `<div style="position:absolute;top:4px;right:4px;background:rgba(255,255,255,.92);border-radius:10px;padding:2px;display:flex">${icon('star', small ? 10 : 14, '#F59E0B')}</div>` : ''}
+  const r = Math.round(width * 0.09);
+  return `<div class="chk" style="position:relative;width:${width}px;height:${h}px;border-radius:${r}px;box-shadow:${small ? LIGHT.shadowMd : LIGHT.shadowLg}">
+    <div style="position:absolute;inset:0;border-radius:${r}px;background:${color};overflow:hidden;display:flex;align-items:center;justify-content:center">
+      <div class="fit-text" style="position:relative;color:${readableOn(color)};font-size:${fs}px;font-weight:700;letter-spacing:-.2px;text-align:center;padding:0 8px;line-height:1.15;max-width:100%">${esc(label)}</div>
+    </div>
+    <div style="position:absolute;inset:0;border-radius:${r}px;background:${CARD_SPECULAR}"></div>
+    <div style="position:absolute;inset:0;border-radius:${r}px;border:1px solid;border-color:rgba(255,255,255,.55) rgba(0,0,0,.10) rgba(0,0,0,.14) rgba(255,255,255,.40)"></div>
+    ${favorite ? `<div style="position:absolute;top:5px;right:5px;background:rgba(255,255,255,.92);border-radius:10px;padding:2px;display:flex;box-shadow:0 1px 3px rgba(0,0,0,.2)">${icon('star', small ? 10 : 14, '#F59E0B')}</div>` : ''}
   </div>`;
 }
 
+/** Stile CSS di una superficie in vetro (come GlassSurface). */
+const glass = (th, r, { strong = false, shadow = th.shadowSm } = {}) =>
+  `border-radius:${r}px;background:${th.specular},${strong ? th.glassFillStrong : th.glassFill};-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:1px solid;border-color:${th.glassEdgeLight} ${th.glassEdgeDark} ${th.glassEdgeDark} ${th.glassEdgeLight};box-shadow:${shadow || 'none'};`;
+
 function chip(th, label, selected, iconName) {
-  const bg = selected ? th.accent : th.surface;
   const fg = selected ? th.accentText : th.text;
-  return `<div class="chk" style="display:inline-flex;align-items:center;flex-shrink:0;padding:7px 12px;border-radius:20px;border:0.5px solid ${selected ? bg : th.border};background:${bg};margin:0 8px 8px 0">
-    ${iconName ? icon(iconName, 14, fg, 'margin-right:4px') : ''}<span style="color:${fg};font-size:14px;font-weight:600;white-space:nowrap">${esc(label)}</span></div>`;
+  const look = selected
+    ? `background:${th.specular},${th.accent};border:1px solid;border-color:rgba(255,255,255,.5) rgba(0,0,0,.08) rgba(0,0,0,.08) rgba(255,255,255,.5);box-shadow:${th.shadowAccent};border-radius:18px;`
+    : glass(th, 18, { strong: true });
+  return `<div class="chk" style="display:inline-flex;align-items:center;flex-shrink:0;padding:7px 14px;${look}margin:0 8px 8px 0">
+    ${iconName ? icon(iconName, 14, fg, 'margin-right:5px') : ''}<span style="color:${fg};font-size:15px;font-weight:${selected ? 600 : 500};letter-spacing:-.1px;white-space:nowrap">${esc(label)}</span></div>`;
 }
 
 function statusBar(color) {
@@ -204,8 +235,11 @@ function statusBar(color) {
 const homeIndicator = (color) =>
   `<div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:140px;height:5px;border-radius:3px;background:${color};z-index:6"></div>`;
 
-const glassBtn = (inner, dark) =>
-  `<div class="chk" style="height:44px;min-width:44px;border-radius:22px;background:${dark ? 'rgba(60,60,67,.55)' : 'rgba(255,255,255,.85)'};box-shadow:0 2px 10px rgba(0,0,0,${dark ? '.4' : '.08'});display:flex;align-items:center;justify-content:center">${inner}</div>`;
+/** Pulsante in vetro (come GlassButton / barre native di iOS 26). */
+const glassBtn = (th, inner, { pill = false, size = 44 } = {}) =>
+  `<div class="chk" style="height:${size}px;min-width:${size}px;${glass(th, size / 2, { strong: true })}display:flex;align-items:center;justify-content:center;${pill ? 'padding:0 16px;' : ''}">${inner}</div>`;
+
+const ambient = (th) => `<div style="position:absolute;inset:0;background:${th.ambient}"></div>`;
 
 /*
  * Classi usate dal layout automatico e dal test (vedi FIT_AND_CHECK):
@@ -217,36 +251,38 @@ const glassBtn = (inner, dark) =>
 // ---- Schermate (D.w × D.h punti) ----
 function screenHome(t) {
   const th = LIGHT;
-  const H_PAD = 16, GAP = 12;
+  const H_PAD = 16, GAP = 14;
   const tile = Math.floor((D.w - H_PAD * 2 - GAP * 2) / 3);
   const cards = DEMO.map(([i, color, cat, fav]) => ({ name: t.stores[i], color, cat, fav }));
   const used = CATEGORY_ORDER.filter((c) => cards.some((k) => k.cat === c));
-  const grid = cards.map((c) => `<div class="blk" style="width:${tile}px;margin-bottom:18px">${cardFace(c.name, c.color, tile, c.fav)}
-      <div class="fit-text" style="font-size:13px;font-weight:600;margin-top:6px;text-align:center;color:${th.text};white-space:nowrap">${esc(c.name)}</div></div>`).join('');
-  return `<div class="screen" style="background:${th.background}">
+  const grid = cards.map((c) => `<div class="blk" style="width:${tile}px;margin-bottom:20px">${cardFace(c.name, c.color, tile, c.fav)}
+      <div class="fit-text" style="font-size:12.5px;font-weight:600;letter-spacing:.1px;margin-top:8px;text-align:center;color:${th.text};white-space:nowrap">${esc(c.name)}</div></div>`).join('');
+  const seg = (label, on) => `<span style="padding:6px 11px;border-radius:13px;font-size:12px;font-weight:600;white-space:nowrap;${on ? `background:${th.accent};color:${th.accentText};box-shadow:${th.shadowAccent}` : `color:${th.textSecondary}`}">${label}</span>`;
+  const searchBottom = HOME_INDICATOR_ZONE + 2;
+  return `<div class="screen">
+    ${ambient(th)}
     ${statusBar('#000')}
-    <div style="position:absolute;top:58px;right:16px">${glassBtn(icon('settings-outline', 24, th.accent))}</div>
-    <div style="padding:104px 16px 0"><div style="font-size:34px;font-weight:800;letter-spacing:-.4px;color:${th.text}">${t.appName}</div></div>
-    <div class="chk" style="margin:10px 16px 0;height:40px;border-radius:20px;background:rgba(118,118,128,.12);display:flex;align-items:center;padding:0 12px;color:#8A8A8E;font-size:17px">
-      ${icon('search', 17, '#8A8A8E', 'margin-right:6px')}<span style="flex:1">${t.search}</span>${icon('mic', 17, '#8A8A8E')}</div>
-    <div style="padding-top:8px;margin-top:8px">
-      <div class="fit-row" style="display:flex;margin:0 16px;overflow:hidden">${chip(th, t.all, true)}${chip(th, t.favorites, false, 'star')}${used.map((c) => chip(th, t.categories[c], false, CATEGORY_ICONS[c])).join('')}</div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 14px;padding:0 16px;font-size:13px">
-        <span style="color:${th.textSecondary}">${t.cardsCount(cards.length)}</span>
-        <span style="white-space:nowrap"><b style="color:${th.accent};font-weight:800;margin-left:14px">${t.sortSmart}</b><span style="color:${th.textSecondary};margin-left:14px;font-weight:500">${t.sortName}</span><span style="color:${th.textSecondary};margin-left:14px;font-weight:500">${t.sortRecent}</span></span>
+    <div style="position:absolute;top:58px;right:16px;z-index:4">${glassBtn(th, icon('settings-outline', 22, th.text))}</div>
+    <div style="position:absolute;top:112px;left:0;right:0">
+      <div class="fit-row" style="display:flex;margin:0 16px;padding-top:6px">${chip(th, t.all, true)}${chip(th, t.favorites, false, 'star')}${used.map((c) => chip(th, t.categories[c], false, CATEGORY_ICONS[c])).join('')}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 18px;padding:0 16px">
+        <span style="color:${th.textSecondary};font-size:13px;font-weight:500">${t.cardsCount(cards.length)}</span>
+        <span class="chk" style="display:flex;padding:3px;${glass(th, 16)}">${seg(t.sortSmart, true)}${seg(t.sortName)}${seg(t.sortRecent)}</span>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:0 ${GAP}px;padding:0 ${H_PAD}px">${grid}</div>
     </div>
-    <div class="chk" style="position:absolute;right:24px;bottom:${HOME_INDICATOR_ZONE + 24}px;width:64px;height:64px;border-radius:32px;background:${th.accent};display:flex;align-items:center;justify-content:center;box-shadow:0 4px 8px rgba(0,0,0,.25)">${icon('add', 32, th.accentText)}</div>
+    <div class="chk" style="position:absolute;right:22px;bottom:${searchBottom + 72}px;width:62px;height:62px;border-radius:31px;background:linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 55%),${th.accent};border:1px solid;border-color:rgba(255,255,255,.6) rgba(0,0,0,.08) rgba(0,0,0,.1) rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;box-shadow:${th.shadowAccent};z-index:4">${icon('add', 32, th.accentText)}</div>
+    <div class="chk" style="position:absolute;left:24px;right:24px;bottom:${searchBottom}px;height:50px;${glass(th, 25, { strong: true, shadow: th.shadowMd })}display:flex;align-items:center;padding:0 16px;color:#8A8A8E;font-size:17px;z-index:4">
+      ${icon('search', 19, th.text, 'margin-right:10px')}<span style="flex:1">${t.search}</span>${icon('mic', 18, '#8A8A8E')}</div>
     ${homeIndicator('#000')}
   </div>`;
 }
 
-function navBar(th, { back, title, right, dark }) {
+function navBar(th, { back, title }) {
   return `<div style="position:absolute;top:58px;left:16px;right:16px;height:44px;display:flex;align-items:center;justify-content:space-between;z-index:4">
-    ${back ? glassBtn(icon('chevron-back', 24, th.accent), dark) : '<span></span>'}
+    ${back ? glassBtn(th, `${icon('chevron-back', 22, th.text)}<span style="color:${th.text};font-size:17px;margin:0 6px 0 2px">${esc(back)}</span>`, { pill: true }) : '<span></span>'}
     <span style="position:absolute;left:0;right:0;text-align:center;font-size:17px;font-weight:600;color:${th.text};pointer-events:none">${esc(title)}</span>
-    ${right ? glassBtn(`<span style="color:${th.accent};font-size:17px;padding:0 16px">${right}</span>`, dark) : '<span></span>'}
+    <span></span>
   </div>`;
 }
 
@@ -254,23 +290,26 @@ function screenDetail(t) {
   const th = LIGHT;
   const cw = Math.min(D.w, 520) - 32;
   const code = ean13('801234567890');
-  const action = (ic, label, color) => `<div class="chk" style="flex:1;display:flex;flex-direction:column;align-items:center;padding:12px 0;border-radius:14px;background:${th.surface}">
-      ${icon(ic, 22, color ?? th.accent)}<span style="font-size:12px;font-weight:600;margin-top:4px;color:${th.text}">${label}</span></div>`;
-  return `<div class="screen" style="background:${th.background}">
+  const action = (ic, label, color) => `<div class="chk" style="flex:1;display:flex;flex-direction:column;align-items:center;padding:14px 0;${glass(th, 20)}">
+      ${icon(ic, 22, color ?? th.accent)}<span style="font-size:12px;font-weight:600;margin-top:5px;color:${th.text}">${label}</span></div>`;
+  return `<div class="screen">
+    ${ambient(th)}
     ${statusBar('#000')}
-    ${navBar(th, { back: true, title: t.stores[0], right: t.edit })}
+    ${navBar(th, { back: t.appName, title: t.stores[0] })}
     <div style="padding:118px 16px 0;display:flex;flex-direction:column;align-items:center">
-      <div class="blk chk" style="width:${cw}px;background:#fff;border-radius:20px;padding:20px 8px;display:flex;flex-direction:column;align-items:center;box-shadow:0 4px 10px rgba(0,0,0,.12)">
-        <div style="color:#111;font-size:20px;font-weight:800;margin-bottom:8px">${esc(t.stores[0])}</div>
-        ${barcode('ean13', code.slice(0, 12), cw - 16)}
-        <div style="color:#111;font-size:20px;font-weight:700;letter-spacing:2px;margin-top:10px;font-variant-numeric:tabular-nums">${code}</div>
-        <div style="color:#888;font-size:12px;margin-top:4px">${t.tapToCopy}</div>
-        <div style="color:#444;font-size:14px;margin-top:8px">${t.holder}</div>
+      <div class="blk chk" style="width:${cw}px;padding:8px;${glass(th, 34, { shadow: th.shadowLg })}">
+        <div style="background:#fff;border-radius:26px;border:0.5px solid rgba(0,0,0,.08);padding:16px 2px 18px;display:flex;flex-direction:column;align-items:center">
+          <div style="display:flex;align-items:center;margin-bottom:6px"><span style="width:10px;height:10px;border-radius:5px;background:#16A34A;margin-right:8px"></span><span style="color:#0B0B0F;font-size:19px;font-weight:700;letter-spacing:-.3px">${esc(t.stores[0])}</span></div>
+          ${barcode('ean13', code.slice(0, 12), cw - 20)}
+          <div style="color:#0B0B0F;font-size:21px;font-weight:600;letter-spacing:2.5px;margin-top:8px;font-variant-numeric:tabular-nums">${code}</div>
+          <div style="display:flex;align-items:center;gap:4px;margin-top:4px">${icon('copy-outline', 13, '#8E8E93')}<span style="color:#8E8E93;font-size:12px;font-weight:500">${t.tapToCopy}</span></div>
+          <div style="color:#3A3A3C;font-size:14px;font-weight:500;margin-top:8px">${t.holder}</div>
+        </div>
       </div>
-      <div class="blk" style="display:flex;gap:10px;width:${cw}px;margin:16px 0">${action('star', t.favorite, th.star)}${action('share-outline', t.share)}${action('create-outline', t.edit)}</div>
+      <div class="blk" style="display:flex;gap:12px;width:${cw}px;margin:18px 0">${action('star', t.favorite, th.star)}${action('share-outline', t.share)}${action('create-outline', t.edit)}</div>
       <div class="blk" style="margin-top:8px">${cardFace(t.stores[0], '#16A34A', Math.min(cw, 260))}</div>
-      <div class="blk" style="width:${cw}px;margin-top:18px;display:flex;align-items:center;justify-content:center;color:${th.textSecondary};font-size:13px">${icon('cart-outline', 16, th.textSecondary)}<span style="margin-left:4px">${t.categories.grocery} · ${t.usedTimes(24)}</span></div>
-      <div class="blk chk" style="width:${cw}px;margin-top:14px;padding:14px;border-radius:14px;background:${th.surface};color:${th.text};font-size:15px;line-height:21px">${esc(t.notes)}</div>
+      <div class="blk" style="width:${cw}px;margin-top:20px;display:flex;align-items:center;justify-content:center;color:${th.textSecondary};font-size:13px">${icon('cart-outline', 16, th.textSecondary)}<span style="margin-left:4px">${t.categories.grocery} · ${t.usedTimes(24)}</span></div>
+      <div class="blk chk" style="width:${cw}px;margin-top:14px;padding:16px;${glass(th, 22)}color:${th.text};font-size:16px;line-height:22px">${esc(t.notes)}</div>
     </div>
     ${homeIndicator('#000')}
   </div>`;
@@ -278,6 +317,7 @@ function screenDetail(t) {
 
 function screenScan(t) {
   // Scena "fotocamera": una carta (nome di fantasia) su un tavolo, inquadrata nella cornice dello scanner.
+  const th = DARK;
   const frameW = D.w * 0.78;
   const frameH = frameW / CARD_RATIO;
   const cardW = frameW - 26;
@@ -289,22 +329,22 @@ function screenScan(t) {
         <div style="background:#fff;border-radius:8px;padding:8px 12px">${toSVG({ bcid: 'ean13', text: '801234567890', scale: 2, height: 12, paddingwidth: 0, paddingheight: 0 }).replace('<svg ', `<svg width="${bcW - 24}" height="${cardH - 24 - 46}" preserveAspectRatio="none" `)}</div>
       </div>
     </div>`;
-  const btn = (ic, label) => `<div class="chk" style="display:flex;flex-direction:column;align-items:center;background:rgba(0,0,0,.5);padding:12px 20px;border-radius:16px;min-width:130px">
+  const btn = (ic, label) => `<div class="chk" style="display:flex;flex-direction:column;align-items:center;padding:12px 20px;min-width:140px;${glass(th, 22, { shadow: th.shadowMd })}">
       ${icon(ic, 22, '#fff')}<span style="color:#fff;margin-top:4px;font-size:14px;font-weight:600;white-space:nowrap">${label}</span></div>`;
   return `<div class="screen" style="background:radial-gradient(ellipse at 50% 45%,#6b5a48 0%,#3f342a 45%,#1d1813 100%)">
     <div style="position:absolute;inset:0;background:repeating-linear-gradient(95deg,rgba(255,255,255,.025) 0 3px,rgba(0,0,0,.03) 3px 9px);filter:blur(1px)"></div>
     ${statusBar('#fff')}
     <div style="position:absolute;top:62px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;z-index:3">
-      <div class="chk" style="width:44px;height:44px;border-radius:22px;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center">${icon('close', 26, '#fff')}</div>
-      <span style="color:#fff;font-size:17px;font-weight:700">${t.scanTitle}</span>
-      <div class="chk" style="width:44px;height:44px;border-radius:22px;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center">${icon('flashlight-outline', 22, '#fff')}</div>
+      ${glassBtn(th, icon('close', 24, '#fff'))}
+      <span class="chk" style="padding:9px 16px;${glass(th, 18, { shadow: 'none' })}color:#fff;font-size:16px;font-weight:600;letter-spacing:-.2px">${t.scanTitle}</span>
+      ${glassBtn(th, icon('flashlight-outline', 20, '#fff'))}
     </div>
     <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
       <div style="position:relative;width:${frameW}px;height:${frameH}px;display:flex;align-items:center;justify-content:center">
         ${back}
-        <div style="position:absolute;inset:0;border:3px solid rgba(255,255,255,.9);border-radius:18px"></div>
+        <div style="position:absolute;inset:0;border:2px solid rgba(255,255,255,.95);border-radius:24px;box-shadow:0 0 24px rgba(255,255,255,.35)"></div>
       </div>
-      <div style="color:#fff;margin-top:18px;font-size:15px;text-align:center;padding:0 40px;text-shadow:0 0 6px #000">${t.scanHint}</div>
+      <div style="color:#fff;margin-top:20px;font-size:15px;font-weight:500;text-align:center;padding:0 40px;text-shadow:0 0 8px rgba(0,0,0,.6)">${t.scanHint}</div>
     </div>
     <div style="position:absolute;left:0;right:0;bottom:${HOME_INDICATOR_ZONE + 20}px;display:flex;justify-content:space-evenly">${btn('image-outline', t.fromPhoto)}${btn('keypad-outline', t.manualEntry)}</div>
     ${homeIndicator('#fff')}
@@ -316,35 +356,45 @@ function screenEdit(t) {
   const cw = Math.min(D.w, 600) - 32;
   const name = t.stores[8];
   const color = '#BE123C';
-  const input = (v, extra = '') => `<div class="chk" style="background:${th.surface};border:0.5px solid ${th.border};border-radius:12px;padding:12px 14px;font-size:17px;color:${th.text};${extra}">${esc(v)}</div>`;
-  const label = (s) => `<div style="font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin:0 0 8px 4px;color:${th.textSecondary}">${s}</div>`;
-  const formats = ['Code 128', 'EAN-13', 'EAN-8', 'UPC-A', 'UPC-E', 'Code 39', 'Code 93', 'ITF', 'Codabar', 'QR Code'];
+  const input = (v, extra = '') => `<div class="chk" style="background:${th.inputFill};border-radius:14px;padding:13px 14px;font-size:17px;color:${th.text};${extra}">${esc(v)}</div>`;
+  const label = (s) => `<div style="font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;margin:0 0 8px 6px;color:${th.textSecondary}">${s}</div>`;
+  const swatch = (c) => {
+    const on = c === color;
+    return `<div class="chk" style="width:34px;height:34px;border-radius:17px;margin:0 11px 11px 0;background:${c};display:flex;align-items:center;justify-content:center;box-shadow:${on ? `0 0 0 3px ${th.glassFillStrong}, 0 0 0 5px ${c}` : th.shadowSm}">${on ? icon('checkmark', 18, readableOn(c)) : ''}</div>`;
+  };
   const sheetTop = 66;
   return `<div class="screen" style="background:#000">
     ${statusBar('#fff')}
     <div style="position:absolute;top:${sheetTop - 10}px;left:22px;right:22px;height:30px;border-radius:12px 12px 0 0;background:#3a3a40"></div>
-    <div style="position:absolute;top:${sheetTop}px;left:0;right:0;bottom:0;background:${th.background};border-radius:14px 14px 0 0;overflow:hidden">
-      <div style="height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;position:relative">
-        <span style="color:${th.accent};font-size:17px">${t.cancel}</span>
+    <div style="position:absolute;top:${sheetTop}px;left:0;right:0;bottom:0;border-radius:14px 14px 0 0;overflow:hidden">
+      ${ambient(th)}
+      <div style="position:relative;height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 16px">
+        ${glassBtn(th, `<span style="color:${th.text};font-size:17px">${t.cancel}</span>`, { pill: true })}
         <span style="position:absolute;left:0;right:0;text-align:center;font-size:17px;font-weight:600;color:${th.text};pointer-events:none">${t.newCard}</span>
-        <span style="color:${th.accent};font-size:17px;font-weight:700">${t.save}</span>
+        ${glassBtn(th, `<span style="color:${th.accent};font-size:17px;font-weight:700">${t.save}</span>`, { pill: true })}
       </div>
-      <div style="padding:8px 16px">
+      <div style="position:relative;padding:8px 16px">
         <!-- Modulo già scorso verso il basso: l'anteprima della carta (in cima) è uscita dalla vista,
              così si vedono colori e categorie, il tema di questo screenshot. -->
-        <div class="blk" style="margin-bottom:18px">${label(t.storeName)}${input(name)}</div>
-        <div class="blk">${label(t.cardNumber)}
+        <div class="blk" style="padding:14px 16px 16px;margin-bottom:16px;${glass(th, 22)}">
+          ${label(t.storeName)}${input(name, 'margin-bottom:16px')}
+          ${label(t.cardNumber)}
           <div style="display:flex;align-items:center">
             <div style="flex:1">${input('4471 2290 5513', 'font-variant-numeric:tabular-nums')}</div>
-            <div class="chk" style="width:50px;height:50px;border-radius:12px;background:${th.accent};margin-left:10px;display:flex;align-items:center;justify-content:center">${icon('scan-outline', 24, th.accentText)}</div>
-          </div></div>
-        <div class="blk" style="margin-top:14px;display:flex;justify-content:center">${barcode('code128', '4471 2290 5513', Math.min(cw, 360))}</div>
-        <div class="blk" style="margin-top:18px">${label(t.format)}
-          <div class="fit-row" style="display:flex;overflow:hidden;margin-bottom:10px">${formats.map((f) => chip(th, f, f === 'Code 128')).join('')}</div></div>
-        <div class="blk">${label(t.color)}
-          <div style="display:flex;flex-wrap:wrap;margin-bottom:10px">${CARD_COLORS.map((c) => `<div class="chk" style="width:36px;height:36px;border-radius:18px;margin:0 10px 10px 0;background:${c};border:3px solid ${c === color ? th.text : 'transparent'}"></div>`).join('')}</div></div>
-        <div class="blk">${label(t.category)}</div>
-        <div style="display:flex;flex-wrap:wrap">${CATEGORY_ORDER.map((c) => chip(th, t.categories[c], c === 'food', CATEGORY_ICONS[c]).replace('class="chk"', 'class="chk blk"')).join('')}</div>
+            <div class="chk" style="width:48px;height:48px;border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 55%),${th.accent};margin-left:10px;display:flex;align-items:center;justify-content:center;box-shadow:${th.shadowAccent}">${icon('scan-outline', 22, th.accentText)}</div>
+          </div>
+          <div style="margin-top:14px;display:flex;justify-content:center"><div style="border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 6px 18px rgba(0,0,0,.10)">${barcode('code128', '4471 2290 5513', Math.min(cw - 32, 360))}</div></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px">
+            <span style="color:${th.textSecondary}">${t.format}: <b style="color:${th.text};font-weight:600">Code 128</b> · ${t.formatAuto}</span>
+            <span style="color:${th.accent};font-weight:600;margin-left:12px">${t.formatChange}</span>
+          </div>
+        </div>
+        <div class="no-clip-check" style="padding:14px 16px 8px;${glass(th, 22)}">
+          <div class="blk">${label(t.color)}
+            <div style="display:flex;flex-wrap:wrap;margin-bottom:8px">${CARD_COLORS.map(swatch).join('')}</div></div>
+          <div class="blk">${label(t.category)}</div>
+          <div style="display:flex;flex-wrap:wrap">${CATEGORY_ORDER.map((c) => chip(th, t.categories[c], c === 'food', CATEGORY_ICONS[c]).replace('class="chk"', 'class="chk blk"')).join('')}</div>
+        </div>
       </div>
     </div>
     ${homeIndicator('#000')}
@@ -354,22 +404,23 @@ function screenEdit(t) {
 function screenSettings(t) {
   const th = DARK;
   const hair = `border-bottom:0.5px solid ${th.border}`;
-  const section = (title, body, footer) => `<div class="blk" style="margin-bottom:22px">
-      <div style="font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin:0 0 8px 4px;color:${th.textSecondary}">${title}</div>
-      <div style="border-radius:14px;overflow:hidden;background:${th.surface}">${body}</div>
-      ${footer ? `<div style="font-size:13px;margin:6px 4px 0;line-height:18px;color:${th.textSecondary}">${footer}</div>` : ''}</div>`;
+  const section = (title, body, footer) => `<div class="blk" style="margin-bottom:26px">
+      <div style="font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;margin:0 0 8px 6px;color:${th.textSecondary}">${title}</div>
+      <div style="${glass(th, 22)}">${body}</div>
+      ${footer ? `<div style="font-size:13px;margin:8px 6px 0;line-height:18px;color:${th.textSecondary}">${footer}</div>` : ''}</div>`;
   const toggle = (title, hint, last) => `<div style="display:flex;align-items:center;padding:14px 16px;${last ? '' : hair}">
       <div style="flex:1;padding-right:12px"><div style="font-size:16px;font-weight:600;color:${th.text}">${title}</div><div style="font-size:13px;margin-top:2px;line-height:18px;color:${th.textSecondary}">${hint}</div></div>
       <div class="chk" style="width:64px;height:28px;border-radius:14px;background:${th.accent};position:relative;flex-shrink:0"><div style="position:absolute;right:2px;top:2px;width:38px;height:24px;border-radius:12px;background:#fff"></div></div></div>`;
   const action = (ic, title, hint, last) => `<div style="display:flex;align-items:center;padding:14px 16px;${last ? '' : hair}">
-      ${icon(ic, 22, th.accent, 'margin-right:12px;flex-shrink:0')}
+      <div style="width:30px;height:30px;border-radius:8px;background:${th.accent};display:flex;align-items:center;justify-content:center;margin-right:12px;flex-shrink:0">${icon(ic, 17, th.accentText)}</div>
       <div style="flex:1"><div style="font-size:16px;font-weight:600;color:${th.text}">${title}</div><div style="font-size:13px;margin-top:2px;line-height:18px;color:${th.textSecondary}">${hint}</div></div>
       ${icon('chevron-forward', 18, th.textSecondary, 'flex-shrink:0')}</div>`;
   const info = (a, b, last) => `<div style="display:flex;padding:14px 16px;${last ? '' : hair}"><span style="flex:1;font-size:16px;font-weight:600;color:${th.text}">${a}</span><span style="color:${th.textSecondary}">${b}</span></div>`;
-  return `<div class="screen" style="background:${th.background}">
+  return `<div class="screen">
+    ${ambient(th)}
     ${statusBar('#fff')}
-    ${navBar(th, { back: true, title: t.settings, dark: true })}
-    <div style="padding:122px 16px 0">
+    ${navBar(th, { back: t.appName, title: t.settings })}
+    <div style="position:relative;padding:122px 16px 0">
       ${section(t.display, toggle(t.maxBrightness, t.maxBrightnessHint) + toggle(t.haptics, t.hapticsHint, true))}
       ${section(t.backupSection, action('share-outline', t.exportBackup, t.exportBackupHint) + action('download-outline', t.importBackup, t.importBackupHint, true), t.autoBackupInfoIos)}
       ${section(t.about, info(t.version, '1.0.0') + info(t.appName, t.cardsCount(12), true), t.privacyText)}
@@ -480,7 +531,7 @@ function page(t, i) {
   const S = (D.h - headerH - bottomGap - BEZEL * 2) / D.h;
   const phoneW = D.w * S + BEZEL * 2;
   const phoneH = D.h * S + BEZEL * 2;
-  const bg = i % 2 === 0 ? 'linear-gradient(165deg,#6366F1 0%,#4F46E5 45%,#3B2FC4 100%)' : 'linear-gradient(165deg,#4338CA 0%,#3730A3 55%,#28207F 100%)';
+  const bg = i % 2 === 0 ? 'linear-gradient(165deg,#FF9A6B 0%,#FF6A4D 50%,#EE4B3A 100%)' : 'linear-gradient(165deg,#4C72A8 0%,#3B5B8C 55%,#2A4269 100%)';
   return `<!doctype html><html><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=block" rel="stylesheet">
 <style>
