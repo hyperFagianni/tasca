@@ -192,7 +192,16 @@ Uguali alla versione italiana.
 
 ## Screenshot
 
-Cartella `store/screenshots/` — 5 immagini per lingua, **1320 × 2868 px** (iPhone 6,9"), nell'ordine:
+Cartella `store/screenshots/<lingua>/` — 5 immagini per lingua in due misure (PNG senza trasparenza), nell'ordine:
+
+| Slot in App Store Connect | Cartella | Misura |
+|---|---|---|
+| **iPhone con Dynamic Island (display medio)** — obbligatorio | `medio-1206x2622/` | 1206 × 2622 |
+| iPhone con Dynamic Island (display grande) — consigliato | `grande-1320x2868/` | 1320 × 2868 |
+
+Gli altri iPhone li ricava Apple ridimensionando. iPhone Duo, iPad e Apple Watch non servono (l'app è solo per iPhone).
+
+Ordine:
 
 | # | File | Messaggio |
 |---|---|---|
@@ -202,8 +211,7 @@ Cartella `store/screenshots/` — 5 immagini per lingua, **1320 × 2868 px** (iP
 | 4 | `04-personalizza.png` | Organizzala come vuoi tu |
 | 5 | `05-privacy.png` | Niente account, niente pubblicità |
 
-- Carica `it/` nella localizzazione Italiano e `en/` in quella Inglese, nello slot **"iPhone 6,9""**.
-  Apple ridimensiona da sola per gli iPhone più piccoli: non servono altre misure. L'iPad non serve (l'app è solo per iPhone).
+- Carica `it/…` nella localizzazione Italiano e `en/…` in quella Inglese. Se lo slot "display grande" non compare, cercalo in **Visualizza tutte le dimensioni in Gestione risorse multimediali**.
 - I negozi negli screenshot sono **inventati** (SuperSole, Rosa Beauty…): non usare mai loghi o nomi di catene reali,
   Apple rifiuta l'app per violazione di marchi.
 - Per rigenerarli dopo una modifica all'app: `node store/screenshots/generate.mjs`.

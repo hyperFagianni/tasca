@@ -12,7 +12,7 @@ Tutti i testi da copiare stanno in [store/app-store-testi.md](store/app-store-te
 - [x] Codice dell'app, icona, splash, testi IT/EN
 - [x] Repository GitHub `hyperFagianni/tasca`
 - [x] Login su Expo e progetto EAS collegato (`@mattia.nico/tasca`)
-- [x] Screenshot 6,9" in italiano e inglese
+- [x] Screenshot (display medio 1206×2622 e grande 1320×2868) in italiano e inglese
 - [x] Testi per lo Store (nome, sottotitolo, descrizione, parole chiave, note per la revisione)
 - [x] Pagine Privacy Policy e Supporto (cartella `docs/`)
 
@@ -88,11 +88,12 @@ npx eas-cli@latest submit --platform ios --latest
 2. [ ] Sull'iPhone installa l'app **TestFlight**, accetta l'invito e installa Tasca.
 3. [ ] Prova: scansione di una carta vera, apertura alla cassa, foto, backup ed esportazione.
 4. [ ] Facoltativo: se vuoi screenshot "veri", fai le catture dall'iPhone (tasto laterale + volume su).
-       Vanno bene solo se l'iPhone ha lo schermo da 6,9" (Pro Max). Altrimenti usa quelli già pronti.
+       Devono avere una delle misure accettate da Apple (vedi `store/app-store-testi.md`). Altrimenti usa quelli già pronti.
 
 ## 7. Compila la scheda dello Store
 In App Store Connect › la tua app › **Distribuzione** › versione **1.0** (iOS). Usa i testi di `store/app-store-testi.md`.
-- [ ] **Screenshot iPhone 6,9"**: trascina i 5 file di `store/screenshots/it/` nell'ordine 01→05.
+- [ ] **Screenshot › iPhone con Dynamic Island (display medio)** (obbligatorio): trascina i 5 file di `store/screenshots/it/medio-1206x2622/` nell'ordine 01→05.
+- [ ] **Display grande** (consigliato, da *Visualizza tutte le dimensioni in Gestione risorse multimediali*): i 5 file di `store/screenshots/it/grande-1320x2868/`.
 - [ ] **Testo promozionale**, **Descrizione**, **Parole chiave**, **URL di supporto**, **URL marketing**.
 - [ ] **Build**: tocca **+** e scegli la build caricata al passo 5.
 - [ ] **Copyright**: `2026 Nome Cognome`.
@@ -107,7 +108,7 @@ Poi, nel menu a sinistra:
 - [ ] **Stato di operatore commerciale (DSA, Unione Europea)**: Apple lo chiede per pubblicare nell'UE.
       Per un'app gratuita senza guadagni puoi dichiararti **non operatore commerciale** ("Non sono un trader").
       Se ti dichiari *trader*, il tuo indirizzo, telefono ed email diventano pubblici sullo Store.
-- [ ] Facoltativo: **+ Aggiungi lingua → Inglese (U.S.)** e compila i testi inglesi con gli screenshot di `store/screenshots/en/`.
+- [ ] Facoltativo: **+ Aggiungi lingua → Inglese (U.S.)** e compila i testi inglesi con gli screenshot di `store/screenshots/en/` (stesse due misure).
 
 ## 8. Invia in revisione
 - [ ] In alto a destra: **Aggiungi per la revisione** → **Invia ad App Review**.

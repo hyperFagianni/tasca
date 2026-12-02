@@ -380,20 +380,38 @@ body{font-family:Inter,-apple-system,'Segoe UI',sans-serif;background:${bg};-web
 </body></html>`;
 }
 
+// Categorie App Store Connect (PNG RGB, senza trasparenza):
+//  - "iPhone con Dynamic Island (display grande)": 1320×2868 (render nativo)
+//  - "iPhone con Dynamic Island (display medio)":  1206×2622 (obbligatoria; ridimensionata dal render grande)
+const { PNG } = require('pngjs');
+const Jimp = require('jimp-compact');
+const LARGE = 'grande-1320x2868';
+const MEDIUM = 'medio-1206x2622';
+
+async function writeMedium(srcPng, destPng) {
+  const img = await Jimp.read(srcPng);
+  img.resize(1206, 2622, Jimp.RESIZE_BICUBIC);
+  const rgba = PNG.sync.read(await img.getBufferAsync(Jimp.MIME_PNG));
+  writeFileSync(destPng, PNG.sync.write(rgba, { colorType: 2, inputHasAlpha: true }));
+}
+
 const TMP = join(HERE, '.tmp');
 mkdirSync(TMP, { recursive: true });
 for (const lang of Object.keys(L)) {
-  const out = join(HERE, lang);
-  mkdirSync(out, { recursive: true });
-  SCREENS.forEach((_, i) => {
+  const outLarge = join(HERE, lang, LARGE);
+  const outMedium = join(HERE, lang, MEDIUM);
+  mkdirSync(outLarge, { recursive: true });
+  mkdirSync(outMedium, { recursive: true });
+  for (let i = 0; i < SCREENS.length; i++) {
     const html = join(TMP, `${lang}-${i}.html`);
     writeFileSync(html, page(L[lang], i));
-    const png = join(out, `${NAMES[i]}.png`);
+    const png = join(outLarge, `${NAMES[i]}.png`);
     execFileSync(CHROME, [
       '--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files',
       '--force-device-scale-factor=3', '--window-size=440,956', '--virtual-time-budget=6000',
       `--screenshot=${png}`, pathToFileURL(html).href,
     ], { stdio: 'ignore' });
+    await writeMedium(png, join(outMedium, `${NAMES[i]}.png`));
     console.log('✓', lang, NAMES[i]);
-  });
+  }
 }
