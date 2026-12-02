@@ -1,0 +1,399 @@
+/**
+ * Genera gli screenshot per l'App Store (iPhone 6,9": 1320×2868) in italiano e inglese.
+ *
+ * Le schermate sono ricostruite in HTML con gli stessi colori, misure, testi (src/lib/i18n.ts),
+ * icone (Ionicons) e codici a barre (bwip-js) dell'app, poi fotografate con Chrome headless.
+ * I nomi dei negozi sono di fantasia: niente marchi reali negli screenshot (linea guida Apple 5.2).
+ *
+ * Uso:  node store/screenshots/generate.mjs
+ * Output: store/screenshots/it/*.png, store/screenshots/en/*.png
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { toSVG } = require('bwip-js/node');
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, '..', '..');
+const ICON_DIR = join(ROOT, 'node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons');
+const GLYPHS = JSON.parse(readFileSync(join(ICON_DIR, 'glyphmaps/Ionicons.json'), 'utf8'));
+const ICON_FONT = pathToFileURL(join(ICON_DIR, 'Fonts/Ionicons.ttf')).href;
+
+const CHROME_CANDIDATES = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+].filter(Boolean);
+const CHROME = CHROME_CANDIDATES.find((p) => existsSync(p));
+if (!CHROME) throw new Error('Chrome non trovato: imposta CHROME_PATH');
+
+// ---- Tema (copiato da src/lib/theme.ts) ----
+const LIGHT = { background: '#F4F4F7', surface: '#FFFFFF', surfaceAlt: '#ECECF1', text: '#111114', textSecondary: '#6B6B76', border: '#DADAE2', accent: '#4F46E5', accentText: '#FFFFFF', star: '#F59E0B' };
+const DARK = { background: '#000000', surface: '#1C1C20', surfaceAlt: '#2A2A30', text: '#F5F5F7', textSecondary: '#A1A1AA', border: '#33333A', accent: '#818CF8', accentText: '#0B0B10', star: '#FBBF24' };
+const CARD_COLORS = ['#4F46E5', '#2563EB', '#0891B2', '#059669', '#16A34A', '#65A30D', '#CA8A04', '#EA580C', '#DC2626', '#DB2777', '#9333EA', '#475569', '#111827', '#B45309', '#0F766E', '#BE123C'];
+const CATEGORY_ICONS = { grocery: 'cart-outline', fashion: 'shirt-outline', beauty: 'sparkles-outline', pharmacy: 'medkit-outline', electronics: 'phone-portrait-outline', home: 'hammer-outline', fuel: 'car-outline', food: 'restaurant-outline', sport: 'football-outline', travel: 'airplane-outline', books: 'book-outline', other: 'pricetag-outline' };
+const CATEGORY_ORDER = Object.keys(CATEGORY_ICONS);
+const CARD_RATIO = 1.586;
+
+function readableOn(hex) {
+  const h = hex.replace('#', '');
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62 ? '#111114' : '#FFFFFF';
+}
+
+// ---- Testi (da src/lib/i18n.ts) + titoli promozionali ----
+const L = {
+  it: {
+    appName: 'Tasca', search: 'Cerca carte', all: 'Tutte', favorites: 'Preferite', sortSmart: 'Più usate', sortName: 'A–Z', sortRecent: 'Recenti',
+    cardsCount: (n) => `${n} carte`, edit: 'Modifica', share: 'Condividi', favorite: 'Preferita', tapToCopy: 'Tocca il numero per copiarlo',
+    usedTimes: (n) => `Usata ${n} volte`, scanTitle: 'Scansiona carta', scanHint: 'Inquadra il codice a barre o il QR code della carta',
+    fromPhoto: 'Da foto', manualEntry: 'Inserisci a mano', newCard: 'Nuova carta', cancel: 'Annulla', save: 'Salva', storeName: 'Nome negozio',
+    cardNumber: 'Numero / codice', format: 'Formato codice', color: 'Colore', category: 'Categoria', settings: 'Impostazioni', display: 'Visualizzazione',
+    maxBrightness: 'Luminosità massima', maxBrightnessHint: 'Alza la luminosità quando mostri una carta, per una lettura più facile alla cassa.',
+    haptics: 'Vibrazione', hapticsHint: 'Feedback tattile durante la scansione.', backupSection: 'Backup e ripristino',
+    autoBackupInfoIos: 'Le tue carte restano sul telefono e non vengono cancellate dagli aggiornamenti. Sono incluse nel backup iCloud del dispositivo (Impostazioni › il tuo nome › iCloud › Backup iCloud).',
+    exportBackup: 'Esporta backup', exportBackupHint: 'Crea un file con tutte le carte e le foto: salvalo su Drive, iCloud o mandalo a te stesso.',
+    importBackup: 'Importa backup', importBackupHint: 'Ripristina le carte da un file di backup di Tasca (quelle già presenti non vengono duplicate).',
+    about: 'Informazioni', version: 'Versione', privacyText: 'Tasca funziona senza account e senza server: i dati restano solo sul tuo dispositivo e nei backup che scegli tu.',
+    categories: { grocery: 'Spesa', fashion: 'Moda', beauty: 'Bellezza', pharmacy: 'Farmacia', electronics: 'Elettronica', home: 'Casa e fai da te', fuel: 'Carburante', food: 'Ristoranti e bar', sport: 'Sport', travel: 'Viaggi', books: 'Libri e cultura', other: 'Altro' },
+    holder: 'Mario Rossi', notes: 'Punti in scadenza il 31 marzo. Sconto 10% ogni martedì.',
+    stores: ['SuperSole', 'Rosa Beauty', 'TechPoint', 'Mercato Bio', 'Sport Arena', 'Farmacia Blu', 'Pagina 12', 'Casa Brico', 'Caffè Aurora', 'Moda Urbana', 'Benzina Più', 'Viaggi Sud'],
+    heads: [
+      ['Tutte le tue carte fedeltà,', 'sempre in tasca'],
+      ['Alla cassa', 'basta un tocco'],
+      ['Inquadra il codice', 'e la carta è pronta'],
+      ['Organizzala', 'come vuoi tu'],
+      ['Niente account,', 'niente pubblicità'],
+    ],
+    subs: [
+      'Il portafoglio finalmente leggero',
+      'Codice grande e luminosità al massimo',
+      'Codici a barre e QR letti in un istante',
+      'Colori, categorie, foto e note',
+      'Le tue carte restano solo sul tuo telefono',
+    ],
+  },
+  en: {
+    appName: 'Tasca', search: 'Search cards', all: 'All', favorites: 'Favorites', sortSmart: 'Most used', sortName: 'A–Z', sortRecent: 'Recent',
+    cardsCount: (n) => `${n} cards`, edit: 'Edit', share: 'Share', favorite: 'Favorite', tapToCopy: 'Tap the number to copy it',
+    usedTimes: (n) => `Used ${n} times`, scanTitle: 'Scan card', scanHint: 'Point the camera at the card barcode or QR code',
+    fromPhoto: 'From photo', manualEntry: 'Enter manually', newCard: 'New card', cancel: 'Cancel', save: 'Save', storeName: 'Store name',
+    cardNumber: 'Number / code', format: 'Code format', color: 'Color', category: 'Category', settings: 'Settings', display: 'Display',
+    maxBrightness: 'Maximum brightness', maxBrightnessHint: 'Raise brightness when showing a card, for easier scanning at checkout.',
+    haptics: 'Haptics', hapticsHint: 'Haptic feedback while scanning.', backupSection: 'Backup & restore',
+    autoBackupInfoIos: 'Your cards stay on your phone and are never erased by updates. They are included in your device iCloud Backup.',
+    exportBackup: 'Export backup', exportBackupHint: 'Create a file with all cards and photos: save it to Drive, iCloud or send it to yourself.',
+    importBackup: 'Import backup', importBackupHint: 'Restore cards from a Tasca backup file (existing cards are not duplicated).',
+    about: 'About', version: 'Version', privacyText: 'Tasca works with no account and no server: your data stays on your device and in the backups you choose.',
+    categories: { grocery: 'Groceries', fashion: 'Fashion', beauty: 'Beauty', pharmacy: 'Pharmacy', electronics: 'Electronics', home: 'Home & DIY', fuel: 'Fuel', food: 'Food & drinks', sport: 'Sport', travel: 'Travel', books: 'Books & culture', other: 'Other' },
+    holder: 'Alex Morgan', notes: 'Points expire on March 31. 10% off every Tuesday.',
+    stores: ['SunMart', 'Rose Beauty', 'TechPoint', 'Green Market', 'Sport Arena', 'Blue Pharmacy', 'Page 12', 'Home Tools', 'Aurora Café', 'Urban Style', 'FuelPlus', 'TravelSouth'],
+    heads: [
+      ['All your loyalty cards,', 'right in your pocket'],
+      ['At checkout,', 'just one tap'],
+      ['Point the camera,', 'your card is ready'],
+      ['Organize it', 'your way'],
+      ['No account.', 'No ads.'],
+    ],
+    subs: [
+      'A lighter wallet, finally',
+      'Big barcode, maximum brightness',
+      'Barcodes and QR codes read instantly',
+      'Colors, categories, photos and notes',
+      'Your cards stay on your phone only',
+    ],
+  },
+};
+
+// Carte demo: [indice nome, colore, categoria, preferita]
+const DEMO = [
+  [0, '#16A34A', 'grocery', true], [1, '#DB2777', 'beauty', true], [2, '#111827', 'electronics', false],
+  [3, '#65A30D', 'grocery', false], [4, '#0891B2', 'sport', false], [5, '#2563EB', 'pharmacy', false],
+  [6, '#B45309', 'books', false], [7, '#EA580C', 'home', false], [8, '#BE123C', 'food', false],
+  [9, '#9333EA', 'fashion', false], [10, '#CA8A04', 'fuel', false], [11, '#0F766E', 'travel', false],
+];
+
+// ---- Utilità ----
+const icon = (name, size, color, extra = '') =>
+  `<span class="ion" style="font-size:${size}px;color:${color};${extra}">&#${GLYPHS[name]};</span>`;
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+function ean13(d12) {
+  const sum = [...d12].reduce((s, c, i) => s + Number(c) * (i % 2 ? 3 : 1), 0);
+  return d12 + ((10 - (sum % 10)) % 10);
+}
+
+/** Come BarcodeView: SVG nero su bianco con quiet zone. */
+function barcode(bcid, text, maxWidth) {
+  const svg = toSVG({ bcid, text, scale: 3, paddingwidth: 0, paddingheight: 0, ...(bcid === 'qrcode' ? { eclevel: 'M' } : { height: 18 }) });
+  const [, vw, vh] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg).map(Number);
+  const twoD = bcid === 'qrcode';
+  const pad = twoD ? 16 : 20;
+  const inner = maxWidth - pad * 2;
+  let w = inner, h;
+  if (twoD) { w = Math.min(inner, 260); h = (vh / vw) * w; } else { h = Math.min(Math.max((vh / vw) * w, 90), 140); }
+  const sized = svg.replace('<svg ', `<svg width="${w}" height="${h}" preserveAspectRatio="${twoD ? 'xMidYMid meet' : 'none'}" `);
+  return `<div style="background:#fff;border-radius:12px;padding:${pad}px;display:flex;justify-content:center">${sized}</div>`;
+}
+
+function initials(name) {
+  const w = name.trim().split(/\s+/);
+  return w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[1][0]).toUpperCase();
+}
+
+/** Come CardFace. */
+function cardFace(name, color, width, favorite = false) {
+  const h = width / CARD_RATIO;
+  const small = width < 160;
+  const fs = small ? (name.length > 10 ? 13 : 18) : 28;
+  const label = name.length > 14 && small ? initials(name) : name;
+  return `<div style="position:relative;width:${width}px;height:${h}px;background:${color};border-radius:${width * 0.06}px;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 6px rgba(0,0,0,.15)">
+    <div style="position:absolute;width:120%;height:160%;top:-90%;left:-30%;background:rgba(255,255,255,.12);border-radius:${width}px"></div>
+    <div style="position:relative;color:${readableOn(color)};font-size:${fs}px;font-weight:800;letter-spacing:.3px;text-align:center;padding:0 8px;line-height:1.15">${esc(label)}</div>
+    ${favorite ? `<div style="position:absolute;top:4px;right:4px;background:rgba(255,255,255,.92);border-radius:10px;padding:2px;display:flex">${icon('star', small ? 10 : 14, '#F59E0B')}</div>` : ''}
+  </div>`;
+}
+
+function chip(th, label, selected, iconName) {
+  const bg = selected ? th.accent : th.surface;
+  const fg = selected ? th.accentText : th.text;
+  return `<div style="display:inline-flex;align-items:center;flex-shrink:0;padding:7px 12px;border-radius:20px;border:0.5px solid ${selected ? bg : th.border};background:${bg};margin:0 8px 8px 0">
+    ${iconName ? icon(iconName, 14, fg, 'margin-right:4px') : ''}<span style="color:${fg};font-size:14px;font-weight:600;white-space:nowrap">${esc(label)}</span></div>`;
+}
+
+function statusBar(color) {
+  return `<div style="position:absolute;top:0;left:0;right:0;height:54px;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 50px;color:${color}">
+    <span style="font-size:17px;font-weight:600;letter-spacing:-.2px">9:41</span>
+    <span style="display:flex;gap:6px;align-items:center">
+      <svg width="19" height="12" viewBox="0 0 19 12"><g fill="${color}"><rect x="0" y="8" width="3.2" height="4" rx="1"/><rect x="5" y="5.5" width="3.2" height="6.5" rx="1"/><rect x="10" y="3" width="3.2" height="9" rx="1"/><rect x="15" y="0" width="3.2" height="12" rx="1"/></g></svg>
+      <svg width="17" height="12" viewBox="0 0 17 12"><path fill="${color}" d="M8.5 2.2c2.3 0 4.4.9 6 2.4l1.2-1.2C13.8 1.5 11.3.4 8.5.4S3.2 1.5 1.3 3.4l1.2 1.2c1.6-1.5 3.7-2.4 6-2.4zm0 3.5c1.4 0 2.6.5 3.6 1.4l1.2-1.2C12 4.7 10.3 4 8.5 4S5 4.7 3.7 5.9l1.2 1.2c1-.9 2.2-1.4 3.6-1.4zm0 3.5c.5 0 1 .2 1.3.5L8.5 11 7.2 9.7c.3-.3.8-.5 1.3-.5z"/></svg>
+      <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="${color}" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2" fill="${color}"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="${color}" opacity=".5"/></svg>
+    </span></div>
+  <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:124px;height:36px;background:#000;border-radius:20px;z-index:6"></div>`;
+}
+
+const homeIndicator = (color) =>
+  `<div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:140px;height:5px;border-radius:3px;background:${color};z-index:6"></div>`;
+
+const glassBtn = (th, inner, dark) =>
+  `<div style="height:44px;min-width:44px;padding:0 ${inner.length > 200 ? 0 : 0}px;border-radius:22px;background:${dark ? 'rgba(60,60,67,.55)' : 'rgba(255,255,255,.85)'};box-shadow:0 2px 10px rgba(0,0,0,${dark ? '.4' : '.08'});display:flex;align-items:center;justify-content:center">${inner}</div>`;
+
+// ---- Schermate (402×874 pt, iPhone 17 Pro) ----
+function screenHome(t) {
+  const th = LIGHT;
+  const W = 402, H_PAD = 16, GAP = 12;
+  const tile = Math.floor((W - H_PAD * 2 - GAP * 2) / 3);
+  const cards = DEMO.map(([i, color, cat, fav]) => ({ name: t.stores[i], color, cat, fav }));
+  const used = CATEGORY_ORDER.filter((c) => cards.some((k) => k.cat === c));
+  const grid = cards.map((c) => `<div style="width:${tile}px;margin-bottom:18px">${cardFace(c.name, c.color, tile, c.fav)}
+      <div style="font-size:13px;font-weight:600;margin-top:6px;text-align:center;color:${th.text};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</div></div>`).join('');
+  return `<div class="screen" style="background:${th.background}">
+    ${statusBar('#000')}
+    <div style="position:absolute;top:58px;right:16px">${glassBtn(th, icon('settings-outline', 24, th.accent))}</div>
+    <div style="padding:104px 16px 0"><div style="font-size:34px;font-weight:800;letter-spacing:-.4px;color:${th.text}">${t.appName}</div></div>
+    <div style="margin:10px 16px 0;height:40px;border-radius:20px;background:rgba(118,118,128,.12);display:flex;align-items:center;padding:0 12px;color:#8A8A8E;font-size:17px">
+      ${icon('search', 17, '#8A8A8E', 'margin-right:6px')}<span style="flex:1">${t.search}</span>${icon('mic', 17, '#8A8A8E')}</div>
+    <div style="padding-top:8px;margin-top:8px">
+      <div style="display:flex;padding:0 16px;overflow:hidden">${chip(th, t.all, true)}${chip(th, t.favorites, false, 'star')}${used.map((c) => chip(th, t.categories[c], false, CATEGORY_ICONS[c])).join('')}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 14px;padding:0 16px;font-size:13px">
+        <span style="color:${th.textSecondary}">${t.cardsCount(cards.length)}</span>
+        <span><b style="color:${th.accent};font-weight:800;margin-left:14px">${t.sortSmart}</b><span style="color:${th.textSecondary};margin-left:14px;font-weight:500">${t.sortName}</span><span style="color:${th.textSecondary};margin-left:14px;font-weight:500">${t.sortRecent}</span></span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:0 ${GAP}px;padding:0 ${H_PAD}px">${grid}</div>
+    </div>
+    <div style="position:absolute;right:24px;bottom:58px;width:64px;height:64px;border-radius:32px;background:${th.accent};display:flex;align-items:center;justify-content:center;box-shadow:0 4px 8px rgba(0,0,0,.25)">${icon('add', 32, th.accentText)}</div>
+    ${homeIndicator('#000')}
+  </div>`;
+}
+
+function navBar(th, { back, title, right, dark }) {
+  return `<div style="position:absolute;top:58px;left:16px;right:16px;height:44px;display:flex;align-items:center;justify-content:space-between;z-index:4">
+    ${back ? glassBtn(th, icon('chevron-back', 24, th.accent), dark) : '<span></span>'}
+    <span style="position:absolute;left:0;right:0;text-align:center;font-size:17px;font-weight:600;color:${th.text};pointer-events:none">${esc(title)}</span>
+    ${right ? glassBtn(th, `<span style="color:${th.accent};font-size:17px;padding:0 16px">${right}</span>`, dark) : '<span></span>'}
+  </div>`;
+}
+
+function screenDetail(t) {
+  const th = LIGHT;
+  const cw = 402 - 32;
+  const code = ean13('801234567890');
+  const action = (ic, label, color) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;padding:12px 0;border-radius:14px;background:${th.surface}">
+      ${icon(ic, 22, color ?? th.accent)}<span style="font-size:12px;font-weight:600;margin-top:4px;color:${th.text}">${label}</span></div>`;
+  return `<div class="screen" style="background:${th.background}">
+    ${statusBar('#000')}
+    ${navBar(th, { back: true, title: t.stores[0], right: t.edit })}
+    <div style="padding:118px 16px 0;display:flex;flex-direction:column;align-items:center">
+      <div style="width:${cw}px;background:#fff;border-radius:20px;padding:20px 8px;display:flex;flex-direction:column;align-items:center;box-shadow:0 4px 10px rgba(0,0,0,.12)">
+        <div style="color:#111;font-size:20px;font-weight:800;margin-bottom:8px">${esc(t.stores[0])}</div>
+        ${barcode('ean13', code.slice(0, 12), cw - 16)}
+        <div style="color:#111;font-size:20px;font-weight:700;letter-spacing:2px;margin-top:10px;font-variant-numeric:tabular-nums">${code}</div>
+        <div style="color:#888;font-size:12px;margin-top:4px">${t.tapToCopy}</div>
+        <div style="color:#444;font-size:14px;margin-top:8px">${t.holder}</div>
+      </div>
+      <div style="display:flex;gap:10px;width:${cw}px;margin:16px 0">${action('star', t.favorite, th.star)}${action('share-outline', t.share)}${action('create-outline', t.edit)}</div>
+      <div style="margin-top:8px">${cardFace(t.stores[0], '#16A34A', 260)}</div>
+      <div style="width:${cw}px;margin-top:18px">
+        <div style="display:flex;align-items:center;justify-content:center;color:${th.textSecondary};font-size:13px">${icon('cart-outline', 16, th.textSecondary)}<span style="margin-left:4px">${t.categories.grocery} · ${t.usedTimes(24)}</span></div>
+        <div style="margin-top:14px;padding:14px;border-radius:14px;background:${th.surface};color:${th.text};font-size:15px;line-height:21px">${esc(t.notes)}</div>
+      </div>
+    </div>
+    ${homeIndicator('#000')}
+  </div>`;
+}
+
+function screenScan(t) {
+  // Scena "fotocamera": una carta (nome di fantasia) su un tavolo, inquadrata nella cornice dello scanner.
+  const frameW = 402 * 0.78;
+  const frameH = frameW / CARD_RATIO;
+  const back = `<div style="width:${frameW - 22}px;height:${frameH - 22}px;border-radius:14px;background:linear-gradient(160deg,#f7f7f2,#e6e4dc);box-shadow:0 18px 40px rgba(0,0,0,.55);transform:rotate(-2.5deg);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;position:relative">
+      <div style="position:absolute;top:0;left:0;right:0;height:22px;background:#16A34A"></div>
+      <div style="position:absolute;top:3px;left:12px;color:#fff;font-weight:800;font-size:12px;letter-spacing:.5px">${esc(t.stores[0])}</div>
+      <div style="margin-top:22px;transform:scale(.68)">${barcode('ean13', '801234567890', frameW - 30)}</div>
+    </div>`;
+  const btn = (ic, label) => `<div style="display:flex;flex-direction:column;align-items:center;background:rgba(0,0,0,.5);padding:12px 20px;border-radius:16px;min-width:130px;box-sizing:border-box">
+      ${icon(ic, 22, '#fff')}<span style="color:#fff;margin-top:4px;font-size:14px;font-weight:600">${label}</span></div>`;
+  return `<div class="screen" style="background:radial-gradient(ellipse at 50% 45%,#6b5a48 0%,#3f342a 45%,#1d1813 100%)">
+    <div style="position:absolute;inset:0;background:repeating-linear-gradient(95deg,rgba(255,255,255,.025) 0 3px,rgba(0,0,0,.03) 3px 9px);filter:blur(1px)"></div>
+    ${statusBar('#fff')}
+    <div style="position:absolute;top:62px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;z-index:3">
+      <div style="width:44px;height:44px;border-radius:22px;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center">${icon('close', 26, '#fff')}</div>
+      <span style="color:#fff;font-size:17px;font-weight:700">${t.scanTitle}</span>
+      <div style="width:44px;height:44px;border-radius:22px;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center">${icon('flashlight-outline', 22, '#fff')}</div>
+    </div>
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+      <div style="position:relative;width:${frameW}px;height:${frameH}px;display:flex;align-items:center;justify-content:center">
+        ${back}
+        <div style="position:absolute;inset:0;border:3px solid rgba(255,255,255,.9);border-radius:18px"></div>
+      </div>
+      <div style="color:#fff;margin-top:18px;font-size:15px;text-align:center;padding:0 40px;text-shadow:0 0 6px #000">${t.scanHint}</div>
+    </div>
+    <div style="position:absolute;left:0;right:0;bottom:54px;display:flex;justify-content:space-evenly">${btn('image-outline', t.fromPhoto)}${btn('keypad-outline', t.manualEntry)}</div>
+    ${homeIndicator('#fff')}
+  </div>`;
+}
+
+function screenEdit(t) {
+  const th = LIGHT;
+  const cw = 402 - 32;
+  const name = t.stores[8];
+  const color = '#BE123C';
+  const input = (v) => `<div style="background:${th.surface};border:0.5px solid ${th.border};border-radius:12px;padding:12px 14px;font-size:17px;color:${th.text};margin-bottom:18px">${esc(v)}</div>`;
+  const label = (s) => `<div style="font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin:0 0 8px 4px;color:${th.textSecondary}">${s}</div>`;
+  const formats = ['Code 128', 'EAN-13', 'EAN-8', 'UPC-A', 'UPC-E', 'Code 39', 'Code 93', 'ITF', 'Codabar', 'QR Code'];
+  const sheetTop = 66;
+  return `<div class="screen" style="background:#000">
+    ${statusBar('#fff')}
+    <div style="position:absolute;top:${sheetTop - 10}px;left:22px;right:22px;height:30px;border-radius:12px 12px 0 0;background:#3a3a40"></div>
+    <div style="position:absolute;top:${sheetTop}px;left:0;right:0;bottom:0;background:${th.background};border-radius:14px 14px 0 0;overflow:hidden">
+      <div style="height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;position:relative">
+        <span style="color:${th.accent};font-size:17px">${t.cancel}</span>
+        <span style="position:absolute;left:0;right:0;text-align:center;font-size:17px;font-weight:600;color:${th.text}">${t.newCard}</span>
+        <span style="color:${th.accent};font-size:17px;font-weight:700">${t.save}</span>
+      </div>
+      <div style="padding:8px 16px">
+        <div style="display:flex;justify-content:center;margin-bottom:20px">${cardFace(name, color, 300)}</div>
+        ${label(t.storeName)}${input(name)}
+        ${label(t.cardNumber)}
+        <div style="display:flex;align-items:center">
+          <div style="flex:1">${input('4471 2290 5513').replace('margin-bottom:18px', 'margin-bottom:0;font-variant-numeric:tabular-nums')}</div>
+          <div style="width:50px;height:50px;border-radius:12px;background:${th.accent};margin-left:10px;display:flex;align-items:center;justify-content:center">${icon('scan-outline', 24, th.accentText)}</div>
+        </div>
+        <div style="margin-top:14px;display:flex;justify-content:center">${barcode('code128', '4471 2290 5513', Math.min(cw, 360))}</div>
+        <div style="height:18px"></div>
+        ${label(t.format)}
+        <div style="display:flex;overflow:hidden;margin-bottom:10px">${formats.map((f) => chip(th, f, f === 'Code 128')).join('')}</div>
+        ${label(t.color)}
+        <div style="display:flex;flex-wrap:wrap;margin-bottom:10px">${CARD_COLORS.map((c) => `<div style="width:30px;height:30px;border-radius:18px;margin:0 10px 10px 0;background:${c};border:3px solid ${c === color ? th.text : 'transparent'}"></div>`).join('')}</div>
+        ${label(t.category)}
+        <div style="display:flex;flex-wrap:wrap">${CATEGORY_ORDER.map((c) => chip(th, t.categories[c], c === 'food', CATEGORY_ICONS[c])).join('')}</div>
+      </div>
+    </div>
+    ${homeIndicator('#000')}
+  </div>`;
+}
+
+function screenSettings(t) {
+  const th = DARK;
+  const hair = `border-bottom:0.5px solid ${th.border}`;
+  const section = (title, body, footer) => `<div style="margin-bottom:22px">
+      <div style="font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin:0 0 8px 4px;color:${th.textSecondary}">${title}</div>
+      <div style="border-radius:14px;overflow:hidden;background:${th.surface}">${body}</div>
+      ${footer ? `<div style="font-size:13px;margin:6px 4px 0;line-height:18px;color:${th.textSecondary}">${footer}</div>` : ''}</div>`;
+  const toggle = (title, hint, last) => `<div style="display:flex;align-items:center;padding:14px 16px;${last ? '' : hair}">
+      <div style="flex:1;padding-right:12px"><div style="font-size:16px;font-weight:600;color:${th.text}">${title}</div><div style="font-size:13px;margin-top:2px;line-height:18px;color:${th.textSecondary}">${hint}</div></div>
+      <div style="width:64px;height:28px;border-radius:14px;background:${th.accent};position:relative;flex-shrink:0"><div style="position:absolute;right:2px;top:2px;width:38px;height:24px;border-radius:12px;background:#fff"></div></div></div>`;
+  const action = (ic, title, hint, last) => `<div style="display:flex;align-items:center;padding:14px 16px;${last ? '' : hair}">
+      ${icon(ic, 22, th.accent, 'margin-right:12px')}
+      <div style="flex:1"><div style="font-size:16px;font-weight:600;color:${th.text}">${title}</div><div style="font-size:13px;margin-top:2px;line-height:18px;color:${th.textSecondary}">${hint}</div></div>
+      ${icon('chevron-forward', 18, th.textSecondary)}</div>`;
+  const info = (a, b, last) => `<div style="display:flex;padding:14px 16px;${last ? '' : hair}"><span style="flex:1;font-size:16px;font-weight:600;color:${th.text}">${a}</span><span style="color:${th.textSecondary}">${b}</span></div>`;
+  return `<div class="screen" style="background:${th.background}">
+    ${statusBar('#fff')}
+    ${navBar(th, { back: true, title: t.settings, dark: true })}
+    <div style="padding:122px 16px 0">
+      ${section(t.display, toggle(t.maxBrightness, t.maxBrightnessHint) + toggle(t.haptics, t.hapticsHint, true))}
+      ${section(t.backupSection, action('share-outline', t.exportBackup, t.exportBackupHint) + action('download-outline', t.importBackup, t.importBackupHint, true), t.autoBackupInfoIos)}
+      ${section(t.about, info(t.version, '1.0.0') + info(t.appName, t.cardsCount(12), true), t.privacyText)}
+    </div>
+    ${homeIndicator('#fff')}
+  </div>`;
+}
+
+// ---- Impaginazione promozionale (440×956 CSS px × 3 = 1320×2868) ----
+const SCREENS = [screenHome, screenDetail, screenScan, screenEdit, screenSettings];
+const NAMES = ['01-carte', '02-cassa', '03-scansione', '04-personalizza', '05-privacy'];
+const SCALE = 0.835;
+
+function page(t, i) {
+  const [h1, h2] = t.heads[i];
+  const phoneW = 402 * SCALE + 20;
+  const phoneH = 874 * SCALE + 20;
+  const bg = i % 2 === 0 ? 'linear-gradient(165deg,#6366F1 0%,#4F46E5 45%,#3B2FC4 100%)' : 'linear-gradient(165deg,#4338CA 0%,#3730A3 55%,#28207F 100%)';
+  return `<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Ionicons;src:url('${ICON_FONT}') format('truetype')}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:440px;height:956px;overflow:hidden}
+body{font-family:Inter,-apple-system,'Segoe UI',sans-serif;background:${bg};-webkit-font-smoothing:antialiased;position:relative}
+.ion{font-family:Ionicons;font-style:normal;line-height:1;display:inline-block}
+.screen{position:absolute;inset:0;overflow:hidden}
+</style></head><body>
+<div style="position:absolute;top:-120px;right:-140px;width:420px;height:420px;border-radius:50%;background:rgba(255,255,255,.06)"></div>
+<div style="position:absolute;bottom:-160px;left:-160px;width:420px;height:420px;border-radius:50%;background:rgba(255,255,255,.05)"></div>
+<div style="position:absolute;top:44px;left:0;right:0;text-align:center;color:#fff;padding:0 20px">
+  <div style="font-size:31px;font-weight:900;line-height:1.12;letter-spacing:-.6px">${esc(h1)}<br>${esc(h2)}</div>
+  <div style="font-size:16px;font-weight:500;margin-top:10px;opacity:.85">${esc(t.subs[i])}</div>
+</div>
+<div style="position:absolute;left:${(440 - phoneW) / 2}px;top:${956 - phoneH - 18}px;width:${phoneW}px;height:${phoneH}px;border-radius:58px;background:#0d0d12;padding:10px;box-shadow:0 30px 60px rgba(0,0,0,.35),inset 0 0 0 2px #2c2c34">
+  <div style="width:${402 * SCALE}px;height:${874 * SCALE}px;border-radius:48px;overflow:hidden;position:relative">
+    <div style="width:402px;height:874px;transform:scale(${SCALE});transform-origin:0 0;position:relative">${SCREENS[i](t)}</div>
+  </div>
+</div>
+</body></html>`;
+}
+
+const TMP = join(HERE, '.tmp');
+mkdirSync(TMP, { recursive: true });
+for (const lang of Object.keys(L)) {
+  const out = join(HERE, lang);
+  mkdirSync(out, { recursive: true });
+  SCREENS.forEach((_, i) => {
+    const html = join(TMP, `${lang}-${i}.html`);
+    writeFileSync(html, page(L[lang], i));
+    const png = join(out, `${NAMES[i]}.png`);
+    execFileSync(CHROME, [
+      '--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files',
+      '--force-device-scale-factor=3', '--window-size=440,956', '--virtual-time-budget=6000',
+      `--screenshot=${png}`, pathToFileURL(html).href,
+    ], { stdio: 'ignore' });
+    console.log('✓', lang, NAMES[i]);
+  });
+}
