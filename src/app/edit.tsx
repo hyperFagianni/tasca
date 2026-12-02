@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BarcodeView, useBarcodeFallback } from '@/components/BarcodeView';
 import { CardFace } from '@/components/CardFace';
 import { Button, Chip, Label } from '@/components/ui';
-import { FORMATS, guessFormat } from '@/lib/barcode';
+import { formatLabel, FORMATS, guessFormat, reconcile } from '@/lib/barcode';
 import { t } from '@/lib/i18n';
 import { askImageSource } from '@/lib/images';
 import { scanBus } from '@/lib/scanBus';
@@ -58,6 +58,8 @@ export default function Edit() {
   const [front, setFront] = useState<ImgState>(existing?.frontImage ? { name: existing.frontImage } : null);
   const [back, setBack] = useState<ImgState>(existing?.backImage ? { name: existing.backImage } : null);
   const [saving, setSaving] = useState(false);
+  // Il formato è automatico: la scelta manuale resta nascosta finché l'utente non tocca "Cambia"
+  const [showFormats, setShowFormats] = useState(false);
 
   // Risultato dello scanner aperto da questo modulo
   useEffect(
@@ -123,7 +125,7 @@ export default function Edit() {
       const data = {
         name: name.trim(),
         code: code.trim(),
-        format,
+        format: reconcile(format, code.trim()),
         color,
         category,
         notes: notes.trim() || undefined,
@@ -250,24 +252,39 @@ export default function Edit() {
         ) : null}
 
         <View style={{ height: 18 }} />
-        <Label>{t.format}</Label>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ marginBottom: 10, marginHorizontal: -16 }}
-          contentContainerStyle={{ paddingHorizontal: 16 }}>
-          {FORMATS.map((f) => (
-            <Chip
-              key={f.id}
-              label={f.id === 'none' ? '123' : f.label}
-              selected={format === f.id}
-              onPress={() => {
-                setFormat(f.id);
-                setFormatTouched(true);
-              }}
-            />
-          ))}
-        </ScrollView>
+        {code.trim() ? (
+          <View style={styles.formatRow}>
+            <Text style={{ color: th.textSecondary, fontSize: 13, flexShrink: 1 }}>
+              {t.format}: <Text style={{ color: th.text, fontWeight: '700' }}>{formatLabel(reconcile(format, code.trim()))}</Text>
+              {showFormats ? '' : ` · ${t.formatAuto}`}
+            </Text>
+            {!showFormats ? (
+              <Pressable onPress={() => setShowFormats(true)} hitSlop={8}>
+                <Text style={{ color: th.accent, fontSize: 13, fontWeight: '700', marginLeft: 12 }}>{t.formatChange}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+        {showFormats ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginBottom: 10, marginHorizontal: -16 }}
+            contentContainerStyle={{ paddingHorizontal: 16 }}>
+            {FORMATS.map((f) => (
+              <Chip
+                key={f.id}
+                label={f.id === 'none' ? '123' : f.label}
+                selected={format === f.id}
+                onPress={() => {
+                  setFormat(f.id);
+                  setFormatTouched(true);
+                }}
+              />
+            ))}
+          </ScrollView>
+        ) : null}
+        <View style={{ height: 8 }} />
 
         <Label>{t.color}</Label>
         <View style={[styles.row, { marginBottom: 10 }]}>
@@ -327,6 +344,7 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   row: { flexDirection: 'row', flexWrap: 'wrap' },
+  formatRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   scanBtn: { width: 50, height: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginLeft: 10 },
   swatch: { width: 36, height: 36, borderRadius: 18, marginRight: 10, marginBottom: 10, borderWidth: 3 },
   photo: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },

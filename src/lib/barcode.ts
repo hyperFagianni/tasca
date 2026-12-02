@@ -27,8 +27,8 @@ export function is2D(f: CodeFormat) {
   return FORMATS.find((x) => x.id === f)?.is2D ?? false;
 }
 
-/** Normalizza il tipo restituito dallo scanner (può variare tra piattaforme/versioni). */
-export function normalizeScannedType(type: string | number | undefined): CodeFormat {
+/** Normalizza il nome del tipo restituito dallo scanner (può variare tra piattaforme/versioni). */
+function normalizeTypeName(type: string | number | undefined): CodeFormat | null {
   const t = String(type ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
   if (t.includes('qr')) return 'qr';
   if (t.includes('ean13')) return 'ean13';
@@ -43,7 +43,51 @@ export function normalizeScannedType(type: string | number | undefined): CodeFor
   if (t.includes('pdf417')) return 'pdf417';
   if (t.includes('aztec')) return 'aztec';
   if (t.includes('datamatrix')) return 'datamatrix';
-  return 'code128';
+  return null;
+}
+
+/**
+ * Corregge i casi in cui il tipo dichiarato non corrisponde al contenuto.
+ * Il caso tipico: iOS segnala i codici UPC-A (12 cifre) come EAN-13. Disegnandoli come EAN-13
+ * verrebbe aggiunta una cifra di controllo e il codice sarebbe DIVERSO da quello della carta.
+ */
+export function reconcile(format: CodeFormat, code: string): CodeFormat {
+  const c = code.trim();
+  if (format === 'ean13' && /^\d{11,12}$/.test(c)) return 'upc_a';
+  if (format === 'upc_a' && /^0\d{12}$/.test(c)) return 'ean13'; // stesse barre
+  return fitsFormat(format, c) ? format : guessFormat(c);
+}
+
+/** Formato da usare per un codice letto dallo scanner: sempre automatico, l'utente non deve sceglierlo. */
+export function normalizeScannedType(type: string | number | undefined, data = ''): CodeFormat {
+  const declared = normalizeTypeName(type);
+  return declared ? reconcile(declared, data) : guessFormat(data);
+}
+
+/** true se il contenuto è codificabile nel formato indicato. */
+export function fitsFormat(format: CodeFormat, code: string): boolean {
+  const c = code.trim();
+  switch (format) {
+    case 'ean13':
+      return /^\d{12,13}$/.test(c) && (c.length === 12 || eanValid(c));
+    case 'ean8':
+      return /^\d{7,8}$/.test(c) && (c.length === 7 || eanValid(c));
+    case 'upc_a':
+      return /^\d{11,12}$/.test(c) && (c.length === 11 || eanValid('0' + c));
+    case 'upc_e':
+      return /^\d{6,8}$/.test(c);
+    case 'itf14':
+      return /^\d+$/.test(c) && c.length % 2 === 0;
+    case 'codabar':
+      return /^[A-D]?[0-9\-$:/.+]+[A-D]?$/i.test(c);
+    case 'code39':
+      return /^[A-Z0-9 \-.$/+%*]+$/.test(c);
+    case 'code93':
+    case 'code128':
+      return /^[\x20-\x7E]+$/.test(c);
+    default:
+      return true;
+  }
 }
 
 /** Indovina il formato migliore per un codice inserito a mano. */
@@ -52,7 +96,7 @@ export function guessFormat(code: string): CodeFormat {
   if (/^\d{13}$/.test(c) && eanValid(c)) return 'ean13';
   if (/^\d{8}$/.test(c) && eanValid(c)) return 'ean8';
   if (/^\d{12}$/.test(c) && eanValid('0' + c)) return 'upc_a';
-  if (c.length > 40 || /^https?:\/\//i.test(c)) return 'qr';
+  if (c.length > 40 || /^https?:\/\//i.test(c) || !/^[\x20-\x7E]+$/.test(c)) return 'qr';
   return 'code128';
 }
 
@@ -112,7 +156,9 @@ export function renderBarcode(format: CodeFormat, code: string): RenderedBarcode
   const key = format + '|' + code;
   if (cache.has(key)) return cache.get(key)!;
   let result: RenderedBarcode | null = null;
-  const attempts: CodeFormat[] = [format, is2D(format) ? 'qr' : 'code128', 'qr'];
+  // Carte salvate prima della correzione automatica (es. UPC-A salvato come EAN-13): si disegna il formato giusto
+  const fixed = reconcile(format, code);
+  const attempts: CodeFormat[] = [fixed, is2D(fixed) ? 'qr' : 'code128', 'qr'];
   for (let i = 0; i < attempts.length && !result; i++) {
     try {
       const r = tryRender(attempts[i], code);

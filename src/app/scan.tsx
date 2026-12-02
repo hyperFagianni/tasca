@@ -34,7 +34,7 @@ export default function Scan() {
     if (handled.current || !code) return;
     handled.current = true;
     if (settings.haptics) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    const format = normalizeScannedType(rawType);
+    const format = normalizeScannedType(rawType, code);
     if (params.mode === 'pick') {
       scanBus.emit({ code, format });
       router.back();
