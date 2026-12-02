@@ -115,7 +115,9 @@ export default function CardDetail() {
           ),
         }}
       />
-      <ScrollView contentContainerStyle={{ alignItems: 'center', padding: 16, paddingBottom: insets.bottom + 32 }}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ alignItems: 'center', padding: 16, paddingBottom: insets.bottom + 32 }}>
         {/* Codice: sempre su riquadro bianco per la lettura alla cassa */}
         <View style={[styles.codeCard, { width: contentWidth }]}>
           <Text style={styles.storeName} numberOfLines={1}>

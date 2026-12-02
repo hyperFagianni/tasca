@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CardFace } from '@/components/CardFace';
@@ -16,6 +16,8 @@ import { CategoryId, LoyaltyCard, SortMode } from '@/lib/types';
 const COLUMNS = 3;
 const H_PAD = 16;
 const GAP = 12;
+// Su iOS 26+ la barra di ricerca sta in basso: il pulsante + va sopra di essa
+const BOTTOM_SEARCH = Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 26;
 
 type Filter = 'all' | 'fav' | CategoryId;
 
@@ -114,7 +116,8 @@ export default function Home() {
     <View style={{ flex: 1, backgroundColor: th.background }}>
       <Stack.Screen
         options={{
-          headerLargeTitle: true,
+          // Nessun titolo visibile nella Home (resta 'Tasca' come testo del tasto indietro)
+          headerTitle: '',
           headerRight: () => (
             <Pressable onPress={() => router.push('/settings')} hitSlop={10} accessibilityLabel={t.settings}>
               <Ionicons name="settings-outline" size={24} color={th.accent} />
@@ -148,7 +151,7 @@ export default function Home() {
           ListHeaderComponent={header}
           ListEmptyComponent={<Text style={[styles.noResults, { color: th.textSecondary }]}>{t.noResults}</Text>}
           columnWrapperStyle={{ paddingHorizontal: H_PAD, gap: GAP }}
-          contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + (BOTTOM_SEARCH ? 150 : 100) }}
           renderItem={({ item }) => (
             <Pressable
               onPress={() => openCard(item)}
@@ -175,7 +178,7 @@ export default function Home() {
           accessibilityLabel={t.scanTitle}
           style={({ pressed }) => [
             styles.fab,
-            { backgroundColor: th.accent, bottom: insets.bottom + 24, opacity: pressed ? 0.85 : 1 },
+            { backgroundColor: th.accent, bottom: insets.bottom + (BOTTOM_SEARCH ? 72 : 24), opacity: pressed ? 0.85 : 1 },
           ]}>
           <Ionicons name="add" size={32} color={th.accentText} />
         </Pressable>

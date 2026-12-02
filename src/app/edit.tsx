@@ -185,6 +185,7 @@ export default function Edit() {
         }}
       />
       <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40, alignSelf: 'center', width: Math.min(width, 600) }}
         keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: 'center', marginBottom: 20 }}>
@@ -237,7 +238,11 @@ export default function Edit() {
 
         <View style={{ height: 18 }} />
         <Label>{t.format}</Label>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginBottom: 10, marginHorizontal: -16 }}
+          contentContainerStyle={{ paddingHorizontal: 16 }}>
           {FORMATS.map((f) => (
             <Chip
               key={f.id}
