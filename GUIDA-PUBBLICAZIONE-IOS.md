@@ -18,11 +18,8 @@ Tutti i testi da copiare stanno in [store/app-store-testi.md](store/app-store-te
 
 ---
 
-## 0. Prima di iniziare: decisione da prendere
-In `package.json` ci sono due librerie aggiunte ma **non ancora usate**: `expo-notifications` e `@react-native-community/datetimepicker`
-(erano l'inizio della funzione "coupon con scadenza").
-- [ ] Dimmi se **toglierle** per la v1.0 (consigliato: build più leggera, nessun avviso di Apple sulle notifiche push)
-      oppure se vuoi **completare prima i coupon**.
+## 0. ✅ Librerie non usate rimosse
+`expo-notifications` e `@react-native-community/datetimepicker` sono state tolte per la v1.0 (torneranno con la funzione coupon).
 
 ---
 
