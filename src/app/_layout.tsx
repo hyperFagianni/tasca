@@ -1,18 +1,45 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { t } from '@/lib/i18n';
+import { StoreProvider } from '@/lib/store';
+import { useTheme } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+// Garantisce che la Home sia sempre sotto (es. app aperta da un link tasca://add?...)
+export const unstable_settings = { anchor: 'index' };
+
+export default function RootLayout() {
+  const scheme = useColorScheme();
+  const th = useTheme();
+
+  useEffect(() => {
+    SplashScreen.hideAsync();
+  }, []);
+
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: { ...base.colors, background: th.background, card: th.background, primary: th.accent, text: th.text },
+  };
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <StoreProvider>
+      <ThemeProvider value={navTheme}>
+        <StatusBar style="auto" />
+        <Stack screenOptions={{ headerTintColor: th.accent, headerTitleStyle: { color: th.text } }}>
+          <Stack.Screen name="index" options={{ title: t.appName }} />
+          <Stack.Screen name="card/[id]" options={{ title: '' }} />
+          <Stack.Screen name="edit" options={{ presentation: 'modal', title: t.newCard }} />
+          <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+          <Stack.Screen name="settings" options={{ title: t.settings }} />
+          <Stack.Screen name="add" options={{ headerShown: false }} />
+        </Stack>
+      </ThemeProvider>
+    </StoreProvider>
   );
 }

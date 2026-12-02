@@ -1,0 +1,36 @@
+name: Release (EAS build + submit)
+
+# Avvio manuale da GitHub → Actions → "Release" → Run workflow.
+# Richiede il secret EXPO_TOKEN (expo.dev → Account settings → Access tokens).
+# La build gira sui server Expo (piano gratuito), GitHub serve solo ad avviarla.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Piattaforma'
+        required: true
+        default: 'all'
+        type: choice
+        options: [all, ios, android]
+      submit:
+        description: 'Invia agli store dopo la build'
+        required: true
+        default: true
+        type: boolean
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: eas build --platform ${{ inputs.platform }} --profile production --non-interactive --no-wait ${{ inputs.submit && '--auto-submit' || '' }}
